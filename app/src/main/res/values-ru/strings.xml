@@ -40,7 +40,8 @@
     <string name="importOptionFilesystemExplanation">Выберите файл для импорта</string>
     <string name="importOptionFilesystemButton">Выбрать файл</string>
     <string name="about">О приложении</string>
-    <string name="app_license">Авторское лево свободного программного обеспечения, лицензия GPLv3+</string>
+    <string name="app_license">Свободное программное обеспечение, лицензия GNU GPL v3.0</string>
+    <string name="releases_and_updates_text">Релизы публикуются на GitHub. Для проверки и установки обновлений нажмите кнопку ниже.</string>
     <string name="about_title_fmt">О приложении <xliff:g id="app_name">%s</xliff:g></string>
     <string name="debug_version_fmt">Версия: <xliff:g id="version">%s</xliff:g></string>
     <string name="selectBarcodeTitle">Выбор штрих-кода</string>
@@ -167,7 +168,7 @@
     <string name="on_github">на GitHub</string>
     <string name="rate_this_app">Оценить приложение</string>
     <string name="and_data_usage">и использование данных</string>
-    <string name="report_error">Отчёт об ошибке</string>
+    <string name="report_error">Отправить отчет об ошибке</string>
     <string name="on_google_play">в Google Play</string>
     <string name="source_repository">Исходный код</string>
     <string name="license">Лицензия</string>

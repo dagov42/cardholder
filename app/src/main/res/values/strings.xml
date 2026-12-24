@@ -76,7 +76,8 @@
     <string name="app_copyright_fmt" tools:ignore="PluralsCandidate">Copyright © 2019–<xliff:g>%d</xliff:g> Sylvia van Os and contributors</string>
     <string name="app_copyright_short">Copyright © Sylvia van Os and contributors</string>
     <string name="app_copyright_old">Based on Loyalty Card Keychain\ncopyright © 2016–2020 Branden Archer</string>
-    <string name="app_license">Copylefted libre software, licensed GPLv3+</string>
+    <string name="app_license">Free software, licensed under GNU GPL v3.0</string>
+    <string name="releases_and_updates_text">Releases are published on GitHub. Use the button below to check for and install updates.</string>
     <string name="about_title_fmt">About <xliff:g id="app_name">%s</xliff:g></string>
     <string name="debug_version_fmt">Version: <xliff:g id="version">%s</xliff:g></string>
     <string name="app_libraries">Third-party libraries: <xliff:g id="app_libraries_list">%s</xliff:g></string>
@@ -241,7 +242,7 @@
     <string name="and_data_usage">and data usage</string>
     <string name="rate_this_app">Rate this app</string>
     <string name="on_google_play">on Google Play</string>
-    <string name="report_error">Report error</string>
+    <string name="report_error">Send error report</string>
     <string name="translate_platform">on Weblate</string>
     <string name="shortcutSelectCard">Select a card</string>
     <string name="options">Options</string>

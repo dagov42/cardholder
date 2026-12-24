@@ -64,6 +64,16 @@ public class AboutProjectTest {
         assertEquals("https://github.com/dagov42/cardholder/releases", AboutActivity.GITHUB_RELEASES_URL);
         assertFalse(AboutActivity.GITHUB_REPO_URL.contains("Catima"));
 
+        android.content.res.Configuration cfg = new android.content.res.Configuration(context.getResources().getConfiguration());
+        cfg.setLocale(new java.util.Locale("ru"));
+        Context ru = context.createConfigurationContext(cfg);
+        assertEquals("Отправить отчет об ошибке", ru.getString(R.string.report_error));
+        String lic = ru.getString(R.string.app_license);
+        org.junit.Assert.assertFalse(lic.contains("лево"));
+        org.junit.Assert.assertTrue(lic.contains("GPL v3.0"));
+        String relText = ru.getString(R.string.releases_and_updates_text);
+        org.junit.Assert.assertFalse(relText.startsWith("http"));
+
         String licenseHtml = content.getLicenseHtml();
         assertNotNull(licenseHtml);
     }

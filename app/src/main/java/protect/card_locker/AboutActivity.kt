@@ -105,9 +105,8 @@ fun AboutScreenContent(
             )
             CatimaAboutSection(
                 stringResource(R.string.releases_and_updates),
-                stringResource(R.string.github_releases_url_text),
-                modifier = Modifier.testTag("card_releases"),
-                onClickUrl = AboutActivity.GITHUB_RELEASES_URL
+                stringResource(R.string.releases_and_updates_text),
+                modifier = Modifier.testTag("card_releases")
             )
             Button(
                 onClick = onCheckUpdates,
