@@ -190,6 +190,20 @@
                 <data android:host="*"/>
             </intent-filter>
 
+            <!-- Receive or open proprietary .cardholder files (often sent as application/octet-stream) -->
+            <intent-filter android:label="@string/importCards">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+            </intent-filter>
+            <intent-filter android:label="@string/importCards">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+
             <!-- Receive shared archives directly via Send to -->
             <intent-filter android:label="@string/importCards">
                 <action android:name="android.intent.action.SEND" />

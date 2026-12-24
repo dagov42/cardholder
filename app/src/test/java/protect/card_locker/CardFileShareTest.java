@@ -61,7 +61,7 @@ public class CardFileShareTest {
         int cardIdToShare = ids.get(0);
         File archive = CardFileShareHelper.createCardsArchive(context, db, Collections.singletonList(cardIdToShare));
         assertNotNull(archive);
-        assertTrue(archive.getName().endsWith(".zip"));
+        assertTrue(archive.getName().endsWith(".cardholder"));
         assertTrue(archive.length() > 0);
 
         simulateFreshReceiver(context, ids);
@@ -152,7 +152,7 @@ public class CardFileShareTest {
         Intent send = (Intent) chooser.getExtras().get(Intent.EXTRA_INTENT);
         assertNotNull(send);
         assertEquals(Intent.ACTION_SEND, send.getAction());
-        assertEquals("application/zip", send.getType());
+        assertEquals("application/octet-stream", send.getType());
         assertTrue((send.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
         assertNotNull(send.getClipData());
 
@@ -212,7 +212,7 @@ public class CardFileShareTest {
 
     private static ImportExportResult importArchive(SQLiteDatabase database, File archive) throws IOException {
         try (FileInputStream in = new FileInputStream(archive)) {
-            return MultiFormatImporter.importData(ApplicationProvider.getApplicationContext(), database, in, DataFormat.Catima, null);
+            return MultiFormatImporter.importData(ApplicationProvider.getApplicationContext(), database, in, DataFormat.CardHolder, null);
         }
     }
 

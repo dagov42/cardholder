@@ -35,7 +35,7 @@
     <string name="exportFailed">Невозможно выполнить экспорт</string>
     <string name="importing">Импорт…</string>
     <string name="exporting">Экспорт…</string>
-    <string name="exportOptionExplanation">Все карты будут упакованы в один файл, который можно отправить через мессенджер, по Bluetooth или сохранить на устройство</string>
+    <string name="exportOptionExplanation">Карты сохраняются в формате CardHolder (.cardholder) с проверкой целостности SHA‑256. Его можно отправить через мессенджер, по Bluetooth или сохранить на устройство</string>
     <string name="importOptionFilesystemTitle">Импорт из файла</string>
     <string name="importOptionFilesystemExplanation">Выберите файл для импорта</string>
     <string name="importOptionFilesystemButton">Выбрать файл</string>
@@ -384,8 +384,8 @@
     <string name="preparing_share_file">Подготовка файла карт…</string>
     <string name="share_file_failed">Не удалось подготовить файл карт</string>
     <string name="no_cards_to_share">Нет карт для отправки</string>
-    <string name="importCardHolder">CardHolder</string>
-    <string name="importCardHolderMessage">Импорт карт из файла, созданного в другом приложении CardHolder (.zip или .cardholder). Номера, штрихкоды, заметки, группы и фото будут перенесены автоматически.</string>
+    <string name="importCardHolder">CardHolder (.cardholder)</string>
+    <string name="importCardHolderMessage">Импорт карт из файла CardHolder (.cardholder, а также старых резервных архивов .zip). Перед записью в базу проверяются структура и контрольные суммы SHA‑256. Логотипы магазинов из каталога в файле не передаются — подставляются автоматически из каталога.</string>
     <string name="close_dialog">Закрыть</string>
     <string name="main_screen_title">Карты</string>
     <string name="drawer_open_description">Открыть меню</string>

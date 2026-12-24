@@ -22,6 +22,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout
 import protect.card_locker.async.TaskHandler
 import protect.card_locker.databinding.ImportExportActivityBinding
+import protect.card_locker.importexport.CardHolderFileFormat
 import protect.card_locker.importexport.DataFormat
 import protect.card_locker.importexport.ImportExportResult
 import protect.card_locker.importexport.ImportExportResultType
@@ -129,7 +130,9 @@ class ImportExportActivity : CatimaAppCompatActivity() {
                 null
             }
 
-            if (tempCopy != null && isCardHolderZip(tempCopy)) {
+            val isCardHolderFile = tempCopy != null &&
+                    (CardHolderFileFormat.isNativeFile(tempCopy) || isCardHolderZip(tempCopy))
+            if (isCardHolderFile) {
                 val stream = try {
                     FileInputStream(tempCopy)
                 } catch (e: IOException) {
@@ -140,21 +143,23 @@ class ImportExportActivity : CatimaAppCompatActivity() {
                     runOnUiThread {
                         importAlertTitle = getString(R.string.importCardHolder)
                         importAlertMessage = getString(R.string.importCardHolderMessage)
-                        importDataFormat = DataFormat.Catima
-                        startImport(stream, uri, DataFormat.Catima, null, true)
+                        importDataFormat = DataFormat.CardHolder
+                        startImport(stream, uri, DataFormat.CardHolder, null, true)
                     }
                 } else {
-                    tempCopy.delete()
+                    tempCopy?.delete()
                 }
             } else {
                 runOnUiThread {
-                    if (action == Intent.ACTION_VIEW) {
-                        chooseImportType(uri)
-                    } else {
+                    val looksLikeCardHolder = fileIntent.type == CardHolderFileFormat.MIME_TYPE_CUSTOM ||
+                            uri.lastPathSegment?.endsWith(CardHolderFileFormat.FILE_EXTENSION, ignoreCase = true) == true
+                    if (looksLikeCardHolder || action == Intent.ACTION_SEND) {
                         importAlertTitle = getString(R.string.importCardHolder)
                         importAlertMessage = getString(R.string.importCardHolderMessage)
-                        importDataFormat = DataFormat.Catima
+                        importDataFormat = if (looksLikeCardHolder) DataFormat.CardHolder else DataFormat.Catima
                         openFileForImport(uri, null)
+                    } else {
+                        chooseImportType(uri)
                     }
                 }
             }
@@ -189,62 +194,36 @@ class ImportExportActivity : CatimaAppCompatActivity() {
         }.start()
     }
 
-    private fun chooseImportType(fileData: Uri?) {
-        val betaImportOptions = mutableListOf<CharSequence>()
-        betaImportOptions.add("Fidme")
-        val importOptions = mutableListOf<CharSequence>()
+    private data class ImportSource(
+        val format: DataFormat,
+        val titleRes: Int,
+        val messageRes: Int,
+        val beta: Boolean = false
+    )
 
-        for (importOption in resources.getStringArray(R.array.import_types_array)) {
-            var option = importOption
-            if (betaImportOptions.contains(importOption)) {
-                option = "$importOption (BETA)"
-            }
-            importOptions.add(option)
-        }
+    private fun chooseImportType(fileData: Uri?) {
+        // Supports native CardHolder (.cardholder and legacy .zip) plus imports from other card apps
+        val sources = listOf(
+            ImportSource(DataFormat.CardHolder, R.string.importCardHolder, R.string.importCardHolderMessage),
+            ImportSource(DataFormat.Stocard, R.string.importStocard, R.string.importStocardMessage),
+            ImportSource(DataFormat.Catima, R.string.importCatima, R.string.importCatimaMessage),
+            ImportSource(DataFormat.Fidme, R.string.importFidme, R.string.importFidmeMessage, beta = true),
+            ImportSource(DataFormat.Catima, R.string.importLoyaltyCardKeychain, R.string.importLoyaltyCardKeychainMessage),
+            ImportSource(DataFormat.VoucherVault, R.string.importVoucherVault, R.string.importVoucherVaultMessage)
+        )
+
+        val labels = sources.map { src ->
+            val base = getString(src.titleRes)
+            if (src.beta) "$base (BETA)" else base
+        }.toTypedArray()
 
         val builder = MaterialAlertDialogBuilder(this)
         builder.setTitle(R.string.chooseImportType)
-            .setItems(importOptions.toTypedArray()) { _, which ->
-                when (which) {
-                    // Catima
-                    0 -> {
-                        importAlertTitle = getString(R.string.importCatima)
-                        importAlertMessage = getString(R.string.importCatimaMessage)
-                        importDataFormat = DataFormat.Catima
-                    }
-                    // Fidme
-                    1 -> {
-                        importAlertTitle = getString(R.string.importFidme)
-                        importAlertMessage = getString(R.string.importFidmeMessage)
-                        importDataFormat = DataFormat.Fidme
-                    }
-                    // Loyalty Card Keychain
-                    2 -> {
-                        importAlertTitle = getString(R.string.importLoyaltyCardKeychain)
-                        importAlertMessage = getString(R.string.importLoyaltyCardKeychainMessage)
-                        importDataFormat = DataFormat.Catima
-                    }
-                    // Voucher Vault
-                    3 -> {
-                        importAlertTitle = getString(R.string.importVoucherVault)
-                        importAlertMessage = getString(R.string.importVoucherVaultMessage)
-                        importDataFormat = DataFormat.VoucherVault
-                    }
-                    // Stocard
-                    4 -> {
-                        importAlertTitle = getString(R.string.importStocard)
-                        importAlertMessage = getString(R.string.importStocardMessage)
-                        importDataFormat = DataFormat.Stocard
-                    }
-                    // CardHolder
-                    5 -> {
-                        importAlertTitle = getString(R.string.importCardHolder)
-                        importAlertMessage = getString(R.string.importCardHolderMessage)
-                        importDataFormat = DataFormat.Catima
-                    }
-
-                    else -> throw IllegalArgumentException("Unknown DataFormat")
-                }
+            .setItems(labels) { _, which ->
+                val src = sources[which]
+                importAlertTitle = getString(src.titleRes)
+                importAlertMessage = getString(src.messageRes)
+                importDataFormat = src.format
 
                 if (fileData != null) {
                     openFileForImport(fileData, null)

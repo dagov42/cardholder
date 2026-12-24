@@ -31,6 +31,9 @@ public class MultiFormatImporter {
         Importer importer = null;
 
         switch (format) {
+            case CardHolder:
+                importer = new CardHolderFileFormat.Importer();
+                break;
             case Catima:
                 importer = new CatimaImporter();
                 break;
@@ -50,6 +53,10 @@ public class MultiFormatImporter {
             File inputFile;
             try {
                 inputFile = Utils.copyToTempFile(context, input, TEMP_ZIP_NAME);
+                // Content sniffing: native .cardholder binary container is recognized regardless of chosen option
+                if (CardHolderFileFormat.isNativeFile(inputFile)) {
+                    importer = new CardHolderFileFormat.Importer();
+                }
                 database.beginTransaction();
                 try {
                     importer.importData(context, database, inputFile, password);

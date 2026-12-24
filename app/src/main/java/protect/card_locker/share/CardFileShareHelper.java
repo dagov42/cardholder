@@ -35,10 +35,10 @@ import java.util.Locale;
 
 import protect.card_locker.DBHelper;
 import protect.card_locker.R;
-import protect.card_locker.importexport.CatimaExporter;
+import protect.card_locker.importexport.CardHolderFileFormat;
 
 public final class CardFileShareHelper {
-    public static final String MIME_TYPE = "application/zip";
+    public static final String MIME_TYPE = "application/octet-stream";
     public static final String MIME_TYPE_CUSTOM = "application/x-cardholder";
     private static final String ARCHIVE_DIR = "shared_exports";
 
@@ -153,11 +153,14 @@ public final class CardFileShareHelper {
 
         String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
         String unique = String.valueOf(Math.abs(System.nanoTime() % 1000000));
-        File archiveFile = new File(dir, "cardholder_" + timestamp + "_" + unique + ".zip");
+        File archiveFile = new File(dir, "cardholder_" + timestamp + "_" + unique + CardHolderFileFormat.FILE_EXTENSION);
         File partialFile = new File(dir, "cardholder_" + timestamp + "_" + unique + ".part");
 
         try (FileOutputStream out = new FileOutputStream(partialFile)) {
-            new CatimaExporter().exportData(context, database, out, new char[0], cardIds);
+            CardHolderFileFormat.export(context, database, cardIds, out);
+        } catch (org.json.JSONException e) {
+            partialFile.delete();
+            throw new IOException("Failed to build CardHolder container", e);
         } catch (InterruptedException e) {
             partialFile.delete();
             throw e;

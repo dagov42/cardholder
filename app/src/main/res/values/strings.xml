@@ -68,7 +68,7 @@
     <string name="permissionReadCardsDescription">read your cardholder cards and all its details, including notes and images</string>
     <string name="cameraPermissionDeniedTitle">Couldn\'t access the camera</string>
     <string name="noCameraPermissionDirectToSystemSetting">To scan barcodes, cardholder will need access to your camera. Tap here to change your permission settings.</string>
-    <string name="exportOptionExplanation">All cards will be packed into one file that you can send via messenger, Bluetooth or save to a device</string>
+    <string name="exportOptionExplanation">Cards are saved in the proprietary CardHolder (.cardholder) file with SHA-256 integrity checks. Send it via messenger, Bluetooth or save it to a device</string>
     <string name="importOptionFilesystemTitle">Import from filesystem</string>
     <string name="importOptionFilesystemExplanation">Choose a file to import</string>
     <string name="importOptionFilesystemButton">From filesystem</string>
@@ -418,8 +418,8 @@
     <string name="preparing_share_file">Preparing card file…</string>
     <string name="share_file_failed">Could not prepare card file</string>
     <string name="no_cards_to_share">No cards to share</string>
-    <string name="importCardHolder">CardHolder</string>
-    <string name="importCardHolderMessage">Import cards from a file exported from another CardHolder app (.zip or .cardholder). Card numbers, barcodes, notes, groups and photos are imported automatically.</string>
+    <string name="importCardHolder">CardHolder (.cardholder)</string>
+    <string name="importCardHolderMessage">Import cards from a CardHolder file (.cardholder or older .zip backup). The file format and SHA-256 checksums are verified on import, and store logos are restored automatically from the catalog.</string>
     <string name="close_dialog">Close</string>
     <string name="main_screen_title">Cards</string>
     <string name="drawer_open_description">Open menu</string>
