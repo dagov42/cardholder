@@ -357,6 +357,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         storeFieldEdit.setAdapter(storeSuggestionAdapter);
         storeFieldEdit.setThreshold(1);
         storeFieldEdit.setDropDownHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
+
         storeFieldEdit.setOnItemClickListener((parent, view, position, id) -> {
             StocardCompany company = storeSuggestionAdapter.getItem(position);
             if (company == null) {
@@ -384,6 +385,14 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         barcodeTypeField = binding.barcodeTypeField;
         barcodeEncodingField = binding.barcodeEncodingField;
         categoryField = binding.categoryField;
+        int dropGapPx = (int) (4 * getResources().getDisplayMetrics().density);
+        for (AutoCompleteTextView dropField : new AutoCompleteTextView[]{
+                storeFieldEdit, categoryField, barcodeTypeField, barcodeEncodingField, barcodeIdField, balanceCurrencyField, validFromField, expiryField}) {
+            if (dropField != null) {
+                dropField.setDropDownBackgroundResource(R.drawable.dropdown_popup_rounded);
+                dropField.setDropDownVerticalOffset(dropGapPx);
+            }
+        }
         barcodeImage = binding.barcode;
         barcodeImage.setClipToOutline(true);
         barcodeImageLayout = binding.barcodeLayout;
