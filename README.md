@@ -1,8 +1,42 @@
-# cardholder
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/hero-light.png">
+  <img src="assets/readme/hero-dark.png" alt="CardHolder — скидочные и бонусные карты в одном кошельке на Android" width="100%">
+</picture>
+
+<a href="https://github.com/dagov42/cardholder/stargazers"><img src="https://img.shields.io/github/stars/dagov42/cardholder?logo=github&logoColor=white&label=stars&style=flat-square&labelColor=15181e&color=7ea0ff" alt="Stars"></a>
+<a href="https://github.com/dagov42/cardholder/releases"><img src="https://img.shields.io/github/v/release/dagov42/cardholder?label=release&style=flat-square&labelColor=15181e&color=7ea0ff" alt="Release"></a>
+<a href="https://github.com/dagov42/cardholder/releases"><img src="https://img.shields.io/github/downloads/dagov42/cardholder/total?label=downloads&style=flat-square&labelColor=15181e&color=7ea0ff" alt="Downloads"></a>
+<a href="https://github.com/dagov42/cardholder/releases/latest"><img src="https://img.shields.io/badge/Android-APK-7ea0ff?style=flat-square&logo=android&logoColor=white&labelColor=15181e" alt="Android APK"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-7ea0ff?style=flat-square&labelColor=15181e" alt="GPL-3.0"></a>
+
+[Скачать Android APK](https://github.com/dagov42/cardholder/releases/latest) · [Сообщить об ошибке](https://github.com/dagov42/cardholder/issues) · [Репозиторий](https://github.com/dagov42/cardholder)
+
+</div>
+
+## О CardHolder
 
 Офлайн‑приложение **CardHolder** для хранения скидочных и бонусных карт на Android. Исходный код и релизы: https://github.com/dagov42/cardholder . Дизайн оформлен по системе [material-3-frosted](https://github.com/marodriguezd/material-3-frosted) (MIT).
 
 Готовый подписанный релизный APK публикуется на [GitHub Releases](https://github.com/dagov42/cardholder/releases/latest) (файл `cardholder.apk` с проверкой `SHA256SUMS`).
+
+Карты хранятся локально на телефоне, интерфейс по умолчанию — на русском языке. Каталог содержит тысячи компаний с фильтром по региону магазинов (по умолчанию RU), логотипами с подбором фона и категориями вроде «Супермаркеты», «Аптеки и здоровье», «Одежда и обувь». Штрих‑ и QR‑коды сканируются камерой или из фото, тип кода и кодировка определяются автоматически. Есть два вида отображения: **«Сетка»** и **«Стопка»** в духе Apple Wallet, а также перенос между устройствами файлом `.cardholder` через мессенджер или Bluetooth, импорт из Stocard, Catima, Fidme, Loyalty Card Keychain и Voucher Vault.
+
+## Скриншоты
+
+| | |
+|---|---|
+| ![Главный экран в виде сетки с фирменными логотипами магазинов и вкладками категорий](assets/screenshots/grid.png) | ![Режим «Стопка»: раскрытая карта с текстовым номером и крупным штрихкодом под ней](assets/screenshots/stack-open.png) |
+| *Сетка карт: логотипы магазинов и фильтры по категориям* | *Стопка как в Apple Wallet: крупный штрихкод сразу при нажатии* |
+| ![Полный экран карты с логотипом и большим штрихкодом](assets/screenshots/card-detail.png) | ![Карта‑форма редактирования и создания с категорией и подписью типа кода](assets/screenshots/edit-card.png) |
+| *Экран карты: большой штрихкод для сканера на кассе* | *Добавление и правка: каталог, категория, камера/фото, заметка* |
+| ![Каталог российских магазинов с логотипами и подписью региона RU](assets/screenshots/catalog.png) | ![Свёрнутая стопка карт с полосками названий и последних цифр](assets/screenshots/stack-collapsed.png) |
+| *Каталог компаний с фильтром региона RU и поиском по‑русски* | *Свёрнутая стопка: у каждой карты видны логотип, название и хвост номера* |
+| ![Импорт, экспорт карт и резервная копия на Google Диск](assets/screenshots/import-export.png) | ![Боковая панель слева на треть экрана](assets/screenshots/drawer.png) |
+| *Экспорт `.cardholder`, импорт и блок резервной копии* | *Выезжающая слева панель шириной 1/3 экрана* |
+
 
 ## Язык интерфейса
 
