@@ -3,6 +3,8 @@ package protect.card_locker
 import android.accounts.Account
 import android.accounts.AccountManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -20,6 +22,8 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.graphics.Typeface
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -506,7 +510,8 @@ class ImportExportActivity : CatimaAppCompatActivity() {
         accountName: String,
         allowConsent: Boolean,
         onToken: (String) -> Unit,
-        onError: (String) -> Unit
+        onError: (String) -> Unit,
+        onUnregistered: (() -> Unit)? = null
     ) {
         val mainHandler = Handler(Looper.getMainLooper())
         Thread {
@@ -525,7 +530,7 @@ class ImportExportActivity : CatimaAppCompatActivity() {
                     if (consentIntent != null && allowConsent && !isFinishing && !isDestroyed) {
                         driveConsentContinuation = { granted ->
                             if (granted) {
-                                withDriveToken(accountName, false, onToken, onError)
+                                withDriveToken(accountName, false, onToken, onError, onUnregistered)
                             } else {
                                 onError(getString(R.string.drive_access_denied))
                             }
@@ -542,7 +547,11 @@ class ImportExportActivity : CatimaAppCompatActivity() {
                 }
             } catch (e: Exception) {
                 mainHandler.post {
-                    onError(getString(R.string.drive_token_error, e.message ?: e.javaClass.simpleName))
+                    if (GoogleDriveAuthHelper.isUnregisteredOnApiConsole(e) && onUnregistered != null) {
+                        if (!isFinishing && !isDestroyed) onUnregistered.invoke()
+                    } else {
+                        onError(getString(R.string.drive_token_error, e.message ?: e.javaClass.simpleName))
+                    }
                 }
             }
         }.apply { isDaemon = true; start() }
@@ -579,6 +588,13 @@ class ImportExportActivity : CatimaAppCompatActivity() {
             }
         }
 
+        val onUnregistered: () -> Unit = {
+            dismissDriveDialog(progressDialog)
+            if (!isFinishing && !isDestroyed) {
+                showDriveOAuthSetupDialog()
+            }
+        }
+
         lateinit var startWithToken: (String, Boolean) -> Unit
         startWithToken = { token, firstAttempt ->
             Thread {
@@ -596,7 +612,7 @@ class ImportExportActivity : CatimaAppCompatActivity() {
                                 dismissDriveDialog(progressDialog)
                                 return@runOnUiThread
                             }
-                            withDriveToken(accountName, true, { newToken -> startWithToken(newToken, false) }, failOnce)
+                            withDriveToken(accountName, true, { newToken -> startWithToken(newToken, false) }, failOnce, onUnregistered)
                         }
                     } else {
                         failOnce(getString(R.string.drive_access_denied))
@@ -608,7 +624,7 @@ class ImportExportActivity : CatimaAppCompatActivity() {
             }.apply { isDaemon = true; start() }
         }
 
-        withDriveToken(accountName, true, { token -> startWithToken(token, true) }, failOnce)
+        withDriveToken(accountName, true, { token -> startWithToken(token, true) }, failOnce, onUnregistered)
     }
 
     private fun startGoogleDriveBackup() {
@@ -743,6 +759,100 @@ class ImportExportActivity : CatimaAppCompatActivity() {
             if (dialog.isShowing) dialog.dismiss()
         } catch (ignored: Exception) {
         }
+    }
+
+    fun showDriveOAuthSetupDialog() {
+        val dp = resources.displayMetrics.density
+        fun dpx(v: Int): Int = (v * dp).toInt()
+
+        val scroll = ScrollView(this)
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpx(20), dpx(4), dpx(20), dpx(8))
+        }
+        scroll.addView(column)
+
+        val sha1 = GoogleDriveAuthHelper.getAppSha1Fingerprint(applicationContext) ?: "—"
+        val pkg = applicationContext.packageName
+
+        fun addValueRow(labelRes: Int, value: String) {
+            val label = android.widget.TextView(this).apply {
+                text = getString(labelRes)
+                textSize = 13f
+                alpha = 0.8f
+                setPadding(0, dpx(10), 0, 0)
+            }
+            column.addView(label)
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+            }
+            val valueView = android.widget.TextView(this).apply {
+                text = value
+                textSize = 13f
+                typeface = Typeface.MONOSPACE
+                setTextIsSelectable(true)
+            }
+            row.addView(valueView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            val copyBtn = com.google.android.material.button.MaterialButton(this).apply {
+                text = getString(R.string.drive_oauth_copy)
+                textSize = 12f
+                minimumWidth = 0
+                minimumHeight = 0
+                setPadding(dpx(10), dpx(4), dpx(10), dpx(4))
+                setOnClickListener {
+                    val cm = getSystemService(ClipboardManager::class.java)
+                    cm.setPrimaryClip(ClipData.newPlainText("cardholder_oauth", value))
+                    Toast.makeText(applicationContext, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
+                }
+            }
+            row.addView(copyBtn)
+            column.addView(row)
+        }
+
+        val intro = android.widget.TextView(this).apply {
+            text = getString(R.string.drive_oauth_setup_intro)
+            textSize = 14f
+        }
+        column.addView(intro)
+
+        addValueRow(R.string.drive_oauth_package_label, pkg)
+        addValueRow(R.string.drive_oauth_sha1_label, sha1)
+
+        val steps = android.widget.TextView(this).apply {
+            text = getString(R.string.drive_oauth_setup_steps)
+            textSize = 13f
+            setPadding(0, dpx(14), 0, dpx(6))
+        }
+        column.addView(steps)
+
+        fun addLinkButton(labelRes: Int, url: String) {
+            val btn = com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = getString(labelRes)
+                textSize = 13f
+                setOnClickListener {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    } catch (e: Exception) {
+                        Toast.makeText(applicationContext, R.string.failedOpeningFileManager, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dpx(6)
+            }
+            column.addView(btn, lp)
+        }
+
+        addLinkButton(R.string.drive_oauth_open_drive_api, "https://console.cloud.google.com/apis/library/drive.googleapis.com")
+        addLinkButton(R.string.drive_oauth_open_scopes, "https://console.cloud.google.com/auth/scopes")
+        addLinkButton(R.string.drive_oauth_open_clients, "https://console.cloud.google.com/auth/clients/create")
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.drive_oauth_setup_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.ok, null)
+            .show()
     }
 
     private fun showDriveMessage(title: String, message: String) {

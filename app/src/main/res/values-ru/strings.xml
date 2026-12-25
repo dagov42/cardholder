@@ -287,6 +287,15 @@
     <string name="card_view_mode_stack">Стопка</string>
     <string name="card_view_mode_grid">Сетка</string>
     <string name="stack_card_details">Подробности карты</string>
+    <string name="drive_oauth_setup_title">Настройка доступа к Google Диску</string>
+    <string name="drive_oauth_setup_intro">Google выдаёт токены Диска только OAuth‑клиентам, зарегистрированным для имени пакета и SHA‑1 подписи приложения. Как у WhatsApp, эту пару нужно один раз зарегистрировать в бесплатном проекте Google Cloud. После регистрации уже установленная версия заработает без переустановки.</string>
+    <string name="drive_oauth_package_label">Имя пакета</string>
+    <string name="drive_oauth_sha1_label">SHA‑1 подписи</string>
+    <string name="drive_oauth_copy">Копировать</string>
+    <string name="drive_oauth_setup_steps">1. Создайте проект (или выберите существующий) в Google Cloud Console и включите Google Drive API (кнопка ниже).\n2. На экране согласия OAuth выберите External и укажите название и почту. В разделе Data Access / Scopes добавьте https://www.googleapis.com/auth/drive.appdata (он неконфиденциальный, ручная проверка Google не нужна).\n3. Пока приложение в статусе Testing, добавьте ваш Gmail в Test users — либо нажмите Publish app (для неконфиденциального scope публикация сразу открывает доступ).\n4. В Clients / Credentials создайте OAuth‑клиент типа Android и вставьте скопированные выше имя пакета и SHA‑1.\nИзменения вступают в силу через 2–5 минут. После этого снова нажмите «Создать резервную копию».</string>
+    <string name="drive_oauth_open_drive_api">Включить Drive API</string>
+    <string name="drive_oauth_open_scopes">Scopes согласия</string>
+    <string name="drive_oauth_open_clients">Создать Android‑клиент</string>
     <string name="settings_column_count_3">3</string>
     <string name="settings_column_count_7">7</string>
     <string name="settings_category_title_cards_overview">Список карт</string>

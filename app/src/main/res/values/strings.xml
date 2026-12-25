@@ -313,6 +313,15 @@
     <string name="card_view_mode_stack">Stack</string>
     <string name="card_view_mode_grid">Grid</string>
     <string name="stack_card_details">Card details</string>
+    <string name="drive_oauth_setup_title">Google Drive access setup</string>
+    <string name="drive_oauth_setup_intro">Google issues Drive tokens only to OAuth clients registered for this app package name and signing SHA-1. Like WhatsApp, this pair must be registered once in a free Google Cloud project. After registration this installed version works without reinstalling.</string>
+    <string name="drive_oauth_package_label">Package name</string>
+    <string name="drive_oauth_sha1_label">Signing SHA-1</string>
+    <string name="drive_oauth_copy">Copy</string>
+    <string name="drive_oauth_setup_steps">1. Create or select a project in Google Cloud Console and enable Google Drive API (button below).\n2. On the OAuth consent screen choose External and fill in app name and email. Under Data Access / Scopes add https://www.googleapis.com/auth/drive.appdata (it is non-sensitive, so Google verification review is not needed).\n3. While the app stays in Testing, add your Gmail under Test users — or press Publish app (non-sensitive scopes publish without review).\n4. In Clients / Credentials create an OAuth client of type Android and paste the package name and SHA-1 above.\nChanges take effect in 2-5 minutes. Then tap Create backup again.</string>
+    <string name="drive_oauth_open_drive_api">Enable Drive API</string>
+    <string name="drive_oauth_open_scopes">Consent screen scopes</string>
+    <string name="drive_oauth_open_clients">Create Android client</string>
     <string name="settings_category_title_general">General</string>
     <string name="settings_category_title_privacy">Privacy</string>
     <string name="settings_key_wear_sync" translatable="false">pref_wear_sync</string>
