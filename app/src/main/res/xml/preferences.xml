@@ -63,6 +63,7 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        android:key="@string/settings_key_category_cards_overview"
         android:title="@string/settings_category_title_cards_overview"
         app:iconSpaceReserved="false">
 
@@ -91,6 +92,15 @@
         android:title="@string/settings_category_title_cards"
         app:iconSpaceReserved="false">
 
+        <ListPreference
+            android:key="@string/settings_key_card_view_mode"
+            android:title="@string/settings_card_view_mode"
+            android:defaultValue="grid"
+            android:entries="@array/card_view_mode_value_strings"
+            android:entryValues="@array/card_view_mode_values"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false"
+            app:useSimpleSummaryProvider="true" />
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preference_material_switch"
             android:defaultValue="false"

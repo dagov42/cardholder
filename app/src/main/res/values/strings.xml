@@ -307,6 +307,12 @@
     <string name="settings_column_count_7">7</string>
     <string name="setting_key_column_count_portrait" translatable="false">pref_column_count_portrait</string>
     <string name="setting_key_column_count_landscape" translatable="false">pref_column_count_landscape</string>
+    <string name="settings_key_card_view_mode" translatable="false">pref_card_view_mode</string>
+    <string name="settings_key_category_cards_overview" translatable="false">category_cards_overview</string>
+    <string name="settings_card_view_mode">View style</string>
+    <string name="card_view_mode_stack">Stack</string>
+    <string name="card_view_mode_grid">Grid</string>
+    <string name="stack_card_details">Card details</string>
     <string name="settings_category_title_general">General</string>
     <string name="settings_category_title_privacy">Privacy</string>
     <string name="settings_key_wear_sync" translatable="false">pref_wear_sync</string>

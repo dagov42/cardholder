@@ -106,6 +106,14 @@ public class Settings {
         return getBoolean(R.string.settings_key_reduce_transparency, false);
     }
 
+    public static final String CARD_VIEW_STACK = "stack";
+    public static final String CARD_VIEW_GRID = "grid";
+
+    public String getCardViewMode() {
+        String mode = getString(R.string.settings_key_card_view_mode, CARD_VIEW_GRID);
+        return CARD_VIEW_STACK.equals(mode) ? CARD_VIEW_STACK : CARD_VIEW_GRID;
+    }
+
     public int getPreferredColumnCount() {
         var defaultSymbol = mContext.getResources().getString(R.string.settings_key_automatic_column_count);
         var defaultColumnCount = mContext.getResources().getInteger(R.integer.main_view_card_columns);

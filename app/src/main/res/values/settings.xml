@@ -37,6 +37,16 @@
         <item>7</item>
     </string-array>
 
+    <string-array name="card_view_mode_values">
+        <item>grid</item>
+        <item>stack</item>
+    </string-array>
+
+    <string-array name="card_view_mode_value_strings">
+        <item>@string/card_view_mode_grid</item>
+        <item>@string/card_view_mode_stack</item>
+    </string-array>
+
     <string-array name="column_count_landscape_value_strings">
         <item>@string/settings_automatic_column_count</item>
         <item>@string/settings_column_count_3</item>

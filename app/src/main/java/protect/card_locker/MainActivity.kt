@@ -315,6 +315,11 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         mAdapter = LoyaltyCardCursorAdapter(this, null, this, mUpdateLoyaltyCardListRunnable)
         contentMainBinding.list.setAdapter(mAdapter)
         registerForContextMenu(contentMainBinding.list)
+        contentMainBinding.cardStackView.listener = object : StackCardsView.Listener {
+            override fun onStackCardDetails(cardId: Int) {
+                openLoyaltyCardDetails(cardId)
+            }
+        }
 
         mSettingsLauncher = registerForActivityResult(
             StartActivityForResult()
@@ -333,6 +338,8 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             override fun handleOnBackPressed() {
                 if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
                     binding.drawerLayout.closeDrawer(GravityCompat.START)
+                } else if (contentMainBinding.cardStackView.closeOpenCard()) {
+                    return
                 } else if (InlineSearchAnimator.isOpen(binding.inlineSearchContainer)) {
                     hideInlineSearch()
                 } else {
@@ -508,6 +515,13 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             invalidateOptionsMenu()
         }
 
+        val settings = Settings(this)
+        val isStackView = settings.getCardViewMode() == Settings.CARD_VIEW_STACK
+        if (contentMainBinding.list.layoutManager is GridLayoutManager) {
+            (contentMainBinding.list.layoutManager as GridLayoutManager).spanCount = settings.getPreferredColumnCount()
+        }
+        contentMainBinding.cardStackView.visibility = if (isStackView && mLoyaltyCardCount > 0 && mAdapter.itemCount > 0) View.VISIBLE else View.GONE
+
         if (mLoyaltyCardCount > 0) {
             // We want the cardList to be visible regardless of the filtered match count
             // to ensure that the noMatchingCardsText doesn't end up being shown below
@@ -516,8 +530,15 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             contentMainBinding.noGroupCardsText.visibility = View.GONE
 
             if (mAdapter.itemCount > 0) {
-                contentMainBinding.list.visibility = View.VISIBLE
+                contentMainBinding.list.visibility = if (isStackView) View.GONE else View.VISIBLE
                 contentMainBinding.noMatchingCardsText.visibility = View.GONE
+                if (isStackView) {
+                    val stackCards = ArrayList<LoyaltyCard>()
+                    for (i in 0 until mAdapter.itemCount) {
+                        stackCards.add(mAdapter.getCard(i))
+                    }
+                    contentMainBinding.cardStackView.setCards(stackCards)
+                }
             } else {
                 contentMainBinding.list.visibility = View.GONE
                 if (!mFilter.isEmpty()) {
@@ -961,16 +982,31 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                     putExtras(Bundle().apply {
                         putInt(LoyaltyCardViewActivity.BUNDLE_ID, loyaltyCard.id)
 
-                        val cardList = ArrayList<Int?>()
-                        for (i in 0..<mAdapter.itemCount) {
-                            cardList.add(mAdapter.getCard(i).id)
-                        }
-
-                        putIntegerArrayList(LoyaltyCardViewActivity.BUNDLE_CARDLIST, cardList)
+                        putIntegerArrayList(LoyaltyCardViewActivity.BUNDLE_CARDLIST, currentCardIdList())
                     })
                 }
             )
         }
+    }
+
+    private fun currentCardIdList(): ArrayList<Int?> {
+        val cardList = ArrayList<Int?>()
+        for (i in 0..<mAdapter.itemCount) {
+            cardList.add(mAdapter.getCard(i).id)
+        }
+        return cardList
+    }
+
+    private fun openLoyaltyCardDetails(cardId: Int) {
+        startActivity(
+            Intent(this, LoyaltyCardViewActivity::class.java).apply {
+                action = ""
+                putExtras(Bundle().apply {
+                    putInt(LoyaltyCardViewActivity.BUNDLE_ID, cardId)
+                    putIntegerArrayList(LoyaltyCardViewActivity.BUNDLE_CARDLIST, currentCardIdList())
+                })
+            }
+        )
     }
 
     companion object {

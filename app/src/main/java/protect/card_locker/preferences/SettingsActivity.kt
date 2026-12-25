@@ -154,10 +154,29 @@ class SettingsActivity : CatimaAppCompatActivity() {
             setupOledDarkPreference()
             setupLocalePreference()
             setupStoreRegionPreference()
+            setupCardViewModePreference()
             setupUpdatePreference()
             setupCrashReporterPreference()
             setupWearSyncPreference()
             setupWearSyncDevicePreferences()
+        }
+
+        private fun setupCardViewModePreference() {
+            val pref = findPreference<ListPreference>(getString(R.string.settings_key_card_view_mode))
+            updateColumnCountVisibility(pref?.value ?: protect.card_locker.preferences.Settings.CARD_VIEW_GRID)
+            pref?.setOnPreferenceChangeListener { _, newValue ->
+                val mode = newValue.toString()
+                mReloadMain = true
+                updateColumnCountVisibility(mode)
+                true
+            }
+        }
+
+        private fun updateColumnCountVisibility(mode: String) {
+            val showColumns = mode != protect.card_locker.preferences.Settings.CARD_VIEW_STACK
+            findPreference<Preference>(getString(R.string.settings_key_category_cards_overview))?.isVisible = showColumns
+            findPreference<ListPreference>(getString(R.string.setting_key_column_count_portrait))?.isVisible = showColumns
+            findPreference<ListPreference>(getString(R.string.setting_key_column_count_landscape))?.isVisible = showColumns
         }
 
         private fun setupThemePreference() {
