@@ -468,8 +468,7 @@
     <string name="github_repo_url_text" translatable="false">https://github.com/dagov42/cardholder</string>
     <string name="github_releases_url_text" translatable="false">https://github.com/dagov42/cardholder/releases</string>
     <string name="update_verifying_title">Verifying SHA-256…</string>
-    <string name="drive_backup_title">Google Drive backup</string>
-    <string name="drive_backup_explanation">Like in WhatsApp: backups are stored in a hidden app folder on your Google Drive (not shown among normal files). Uses the .cardholder format with SHA-256 checks; catalog store logos are not uploaded.</string>
+    <string name="drive_backup_title">Backup</string>
     <string name="drive_account_label">Google account</string>
     <string name="drive_account_none">Not selected (tap to choose)</string>
     <string name="drive_change_account">Change</string>

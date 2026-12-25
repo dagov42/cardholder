@@ -115,15 +115,6 @@
                 android:textSize="@dimen/text_size_large"
                 android:text="@string/drive_backup_title"/>
 
-            <TextView
-                android:id="@+id/driveBackupExplanation"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textSize="@dimen/text_size_small"
-                android:textColor="?android:attr/textColorSecondary"
-                android:text="@string/drive_backup_explanation"/>
-
             <LinearLayout
                 android:id="@+id/driveAccountRow"
                 android:layout_width="match_parent"

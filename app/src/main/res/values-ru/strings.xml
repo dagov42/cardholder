@@ -430,8 +430,7 @@
     <string name="about_project_description">CardHolder — офлайн‑приложение для хранения скидочных и бонусных карт на Android. Карты хранятся только на вашем устройстве: штрихкоды и номера карт, категории магазинов, сканирование штрих‑ и QR‑кодов, каталог российских компаний с логотипами, заметки, перенос архивов и обновление из GitHub Releases.</string>
     <string name="releases_and_updates">Релизы и обновления</string>
     <string name="update_verifying_title">Проверка контрольной суммы SHA‑256…</string>
-    <string name="drive_backup_title">Резервная копия на Google Диск</string>
-    <string name="drive_backup_explanation">Как в WhatsApp: резервная копия хранится в скрытой папке приложения на вашем Google Диске (не видна среди обычных файлов). Используется формат .cardholder с проверкой SHA‑256 — логотипы из каталога не передаются.</string>
+    <string name="drive_backup_title">Резервная копия</string>
     <string name="drive_account_label">Аккаунт Google</string>
     <string name="drive_account_none">Не выбран (нажмите, чтобы выбрать)</string>
     <string name="drive_change_account">Изменить</string>
