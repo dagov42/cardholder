@@ -121,4 +121,16 @@ class ImportExportActivityTest {
         val ruContext = activity.createConfigurationContext(ruConfig)
         org.junit.Assert.assertEquals("Выберите файл для импорта", ruContext.getString(R.string.importOptionFilesystemExplanation))
     }
+    @Test
+    fun googleDriveBackupSectionIsVisibleAndAccountRowSafeWithoutAccounts() {
+        registerIntentHandler(Intent.ACTION_PICK)
+        registerIntentHandler(Intent.ACTION_GET_CONTENT)
+
+        val activity = Robolectric.setupActivity(ImportExportActivity::class.java)
+        assertEquals(android.view.View.VISIBLE, activity.findViewById<android.view.View>(R.id.driveBackupButton).visibility)
+        assertEquals(android.view.View.VISIBLE, activity.findViewById<android.view.View>(R.id.driveRestoreButton).visibility)
+        assertEquals(android.view.View.VISIBLE, activity.findViewById<android.view.View>(R.id.driveAccountRow).visibility)
+        assertTrue(activity.findViewById<android.widget.Button>(R.id.driveBackupButton).text.isNotEmpty())
+        activity.findViewById<android.view.View>(R.id.driveAccountRow).performClick()
+    }
 }

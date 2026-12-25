@@ -1,10 +1,18 @@
 package protect.card_locker
 
+import android.accounts.Account
+import android.accounts.AccountManager
+import android.accounts.AccountManagerCallback
+import android.accounts.OperationCanceledException
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.text.InputType
 import android.util.Log
 import android.view.MenuItem
@@ -21,6 +29,8 @@ import androidx.appcompat.widget.Toolbar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout
 import protect.card_locker.async.TaskHandler
+import protect.card_locker.backup.GoogleDriveAuthHelper
+import protect.card_locker.backup.GoogleDriveBackup
 import protect.card_locker.databinding.ImportExportActivityBinding
 import protect.card_locker.importexport.CardHolderFileFormat
 import protect.card_locker.importexport.DataFormat
@@ -30,6 +40,7 @@ import protect.card_locker.share.CardFileShareHelper
 import protect.card_locker.ui.FrostedWindowBlur
 import java.io.File
 import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.text.SimpleDateFormat
@@ -47,11 +58,22 @@ class ImportExportActivity : CatimaAppCompatActivity() {
     private var importDataFormat: DataFormat? = null
 
     private lateinit var fileOpenLauncher: ActivityResultLauncher<String>
+    private lateinit var driveAccountLauncher: ActivityResultLauncher<Intent>
+    private lateinit var driveConsentLauncher: ActivityResultLauncher<Intent>
+
+    private var driveConsentContinuation: ((Boolean) -> Unit)? = null
+    private var driveAfterAccountPick: (() -> Unit)? = null
+
+    private val driveClient = GoogleDriveBackup()
+    private val drivePrefs by lazy { getSharedPreferences(DRIVE_PREFS_NAME, Context.MODE_PRIVATE) }
 
     private val mTasks = TaskHandler()
 
     companion object {
-        private const val TAG = "Catima"
+        private const val TAG = "CardHolder"
+        private const val DRIVE_PREFS_NAME = "drive_backup_prefs"
+        private const val KEY_DRIVE_ACCOUNT = "google_account_name"
+        private const val KEY_LAST_BACKUP_ANY = "last_backup_ms_any"
 
         internal fun getExportFilename(): String {
             val sdf = SimpleDateFormat("yyyyMMdd", Locale.US)
@@ -85,6 +107,49 @@ class ImportExportActivity : CatimaAppCompatActivity() {
 
         val importFilesystem: Button = binding.importOptionFilesystemButton
         importFilesystem.setOnClickListener { chooseImportType(null) }
+
+        driveAccountLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val data = result.data
+            if (result.resultCode == RESULT_OK && data != null) {
+                val name = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
+                if (!name.isNullOrEmpty()) {
+                    drivePrefs.edit().putString(KEY_DRIVE_ACCOUNT, name).apply()
+                    refreshDriveSectionUi()
+                    val cont = driveAfterAccountPick
+                    driveAfterAccountPick = null
+                    cont?.invoke()
+                } else {
+                    driveAfterAccountPick = null
+                }
+            } else {
+                driveAfterAccountPick = null
+            }
+        }
+
+        driveConsentLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val cont = driveConsentContinuation
+            driveConsentContinuation = null
+            cont?.invoke(result.resultCode == RESULT_OK)
+        }
+
+        binding.driveAccountRow.setOnClickListener { chooseDriveAccount(null) }
+        binding.driveBackupButton.setOnClickListener {
+            val account = selectedDriveAccount()
+            if (account == null) {
+                chooseDriveAccount { startGoogleDriveBackup() }
+            } else {
+                startGoogleDriveBackup()
+            }
+        }
+        binding.driveRestoreButton.setOnClickListener {
+            val account = selectedDriveAccount()
+            if (account == null) {
+                chooseDriveAccount { findGoogleDriveBackups() }
+            } else {
+                findGoogleDriveBackups()
+            }
+        }
+        refreshDriveSectionUi()
 
         // FIXME: The importer/exporter is currently quite broken
         // To prevent the screen from turning off during import/export and some devices killing Catima as it's no longer foregrounded, force the screen to stay on here
@@ -360,5 +425,341 @@ class ImportExportActivity : CatimaAppCompatActivity() {
         builder.setNeutralButton(R.string.ok) { dialog, _ -> dialog.dismiss() }
 
         builder.create().show()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshDriveSectionUi()
+    }
+
+    private fun selectedDriveAccount(): String? {
+        val saved = drivePrefs.getString(KEY_DRIVE_ACCOUNT, null)
+        return if (!saved.isNullOrBlank()) saved else null
+    }
+
+    private fun refreshDriveSectionUi() {
+        if (!::binding.isInitialized) return
+        val account = selectedDriveAccount()
+        binding.driveAccountValue.text = account ?: getString(R.string.drive_account_none)
+        val ts = if (account != null) {
+            drivePrefs.getLong("last_backup_ms_$account", 0L)
+        } else {
+            drivePrefs.getLong(KEY_LAST_BACKUP_ANY, 0L)
+        }
+        binding.driveLastBackupText.text = if (ts > 0L) {
+            val formatted = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(ts))
+            getString(R.string.drive_last_backup_at, formatted)
+        } else {
+            getString(R.string.drive_last_backup_never)
+        }
+    }
+
+    private fun chooseDriveAccount(onPicked: (() -> Unit)?) {
+        driveAfterAccountPick = onPicked
+        try {
+            val preferred = selectedDriveAccount()
+            val intent = GoogleDriveAuthHelper.buildAccountChooserIntent(preferred)
+            driveAccountLauncher.launch(intent)
+        } catch (e: ActivityNotFoundException) {
+            driveAfterAccountPick = null
+            showAddGoogleAccountFallback()
+        }
+    }
+
+    private fun showAddGoogleAccountFallback() {
+        val accounts = GoogleDriveAuthHelper.getGoogleAccountNames(this)
+        if (accounts.isNotEmpty()) {
+            val builder = MaterialAlertDialogBuilder(this)
+            builder.setTitle(R.string.drive_account_label)
+                .setItems(accounts.toTypedArray()) { _, which ->
+                    val name = accounts[which]
+                    drivePrefs.edit().putString(KEY_DRIVE_ACCOUNT, name).apply()
+                    refreshDriveSectionUi()
+                    val cont = driveAfterAccountPick
+                    driveAfterAccountPick = null
+                    cont?.invoke()
+                }
+                .setNegativeButton(R.string.cancel) { _, _ -> driveAfterAccountPick = null }
+            FrostedWindowBlur.applyAndShow(builder.create())
+            return
+        }
+
+        val builder = MaterialAlertDialogBuilder(this)
+        builder.setTitle(R.string.drive_no_account_title)
+            .setMessage(R.string.drive_no_account_message)
+            .setPositiveButton(R.string.drive_add_account) { _, _ ->
+                driveAfterAccountPick = null
+                try {
+                    startActivity(GoogleDriveAuthHelper.buildAddGoogleAccountIntent())
+                } catch (e: ActivityNotFoundException) {
+                    try {
+                        startActivity(Intent(Settings.ACTION_SYNC_SETTINGS))
+                    } catch (e2: ActivityNotFoundException) {
+                        Toast.makeText(applicationContext, R.string.failedOpeningFileManager, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel) { _, _ -> driveAfterAccountPick = null }
+        FrostedWindowBlur.applyAndShow(builder.create())
+    }
+
+    private fun withDriveToken(
+        accountName: String,
+        allowConsent: Boolean,
+        onToken: (String) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val am = AccountManager.get(this)
+        val account = Account(accountName, GoogleDriveAuthHelper.GOOGLE_ACCOUNT_TYPE)
+        val mainHandler = Handler(Looper.getMainLooper())
+        try {
+            am.getAuthToken(
+                account,
+                GoogleDriveBackup.AUTH_TOKEN_TYPE,
+                null,
+                this,
+                AccountManagerCallback<Bundle> { future ->
+                    try {
+                        val bundle = future.result
+                        val token = bundle.getString(AccountManager.KEY_AUTHTOKEN)
+                        if (!token.isNullOrEmpty()) {
+                            onToken(token)
+                            return@AccountManagerCallback
+                        }
+                        val consentIntent: Intent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            bundle.getParcelable(AccountManager.KEY_INTENT, Intent::class.java)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            bundle.getParcelable(AccountManager.KEY_INTENT)
+                        }
+                        if (consentIntent != null && allowConsent) {
+                            driveConsentContinuation = { granted ->
+                                if (granted) {
+                                    withDriveToken(accountName, false, onToken, onError)
+                                } else {
+                                    onError(getString(R.string.drive_access_denied))
+                                }
+                            }
+                            driveConsentLauncher.launch(consentIntent)
+                        } else {
+                            onError(getString(R.string.drive_access_denied))
+                        }
+                    } catch (e: OperationCanceledException) {
+                        onError(getString(R.string.drive_access_denied))
+                    } catch (e: Exception) {
+                        onError(getString(R.string.drive_token_error, e.message ?: e.javaClass.simpleName))
+                    }
+                },
+                mainHandler
+            )
+        } catch (e: Exception) {
+            onError(getString(R.string.drive_token_error, e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    private fun <T> executeDriveTask(
+        accountName: String,
+        titleRes: Int,
+        initialMsgRes: Int,
+        work: (String, (Int) -> Unit) -> T,
+        onSuccess: (T) -> Unit
+    ) {
+        val progressDialog = MaterialAlertDialogBuilder(this)
+            .setTitle(titleRes)
+            .setMessage(initialMsgRes)
+            .setCancelable(false)
+            .create()
+        progressDialog.show()
+
+        val setMsg = { resId: Int ->
+            runOnUiThread {
+                if (progressDialog.isShowing && !isFinishing && !isDestroyed) {
+                    progressDialog.setMessage(getString(resId))
+                }
+            }
+        }
+
+        val failOnce: (String) -> Unit = { msg ->
+            runOnUiThread {
+                dismissDriveDialog(progressDialog)
+                if (!isFinishing && !isDestroyed) {
+                    showDriveMessage(getString(R.string.drive_error_title), msg)
+                }
+            }
+        }
+
+        lateinit var startWithToken: (String, Boolean) -> Unit
+        startWithToken = { token, firstAttempt ->
+            Thread {
+                try {
+                    val result = work(token, setMsg)
+                    runOnUiThread {
+                        dismissDriveDialog(progressDialog)
+                        if (!isFinishing && !isDestroyed) onSuccess(result)
+                    }
+                } catch (e: GoogleDriveBackup.UnauthorizedException) {
+                    GoogleDriveAuthHelper.invalidateToken(this, token)
+                    if (firstAttempt) {
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed) {
+                                dismissDriveDialog(progressDialog)
+                                return@runOnUiThread
+                            }
+                            withDriveToken(accountName, true, { newToken -> startWithToken(newToken, false) }, failOnce)
+                        }
+                    } else {
+                        failOnce(getString(R.string.drive_access_denied))
+                    }
+                } catch (e: Exception) {
+                    val msg = e.message ?: e.javaClass.simpleName
+                    failOnce(msg)
+                }
+            }.apply { isDaemon = true; start() }
+        }
+
+        withDriveToken(accountName, true, { token -> startWithToken(token, true) }, failOnce)
+    }
+
+    private fun startGoogleDriveBackup() {
+        val account = selectedDriveAccount() ?: run {
+            chooseDriveAccount { startGoogleDriveBackup() }
+            return
+        }
+
+        executeDriveTask(
+            account,
+            R.string.drive_backing_up_title,
+            R.string.drive_progress_preparing,
+            work = { token, setMsg ->
+                val dir = File(cacheDir, "drive_backups")
+                if (!dir.exists() && !dir.mkdirs()) throw java.io.IOException("Cannot create backup cache directory")
+                val remoteName = GoogleDriveBackup.buildBackupFileName(System.currentTimeMillis())
+                val localFile = File(dir, remoteName)
+
+                val dbHelper = DBHelper(this)
+                try {
+                    FileOutputStream(localFile).use { out ->
+                        CardHolderFileFormat.export(this, dbHelper.writableDatabase, null, out)
+                    }
+                } finally {
+                    dbHelper.close()
+                }
+                if (!CardHolderFileFormat.isNativeFile(localFile) || localFile.length() <= 0) {
+                    localFile.delete()
+                    throw java.io.IOException("Не удалось создать локальную резервную копию")
+                }
+
+                setMsg(R.string.drive_progress_uploading)
+                driveClient.uploadBackup(token, localFile, remoteName)
+                try {
+                    val existing = driveClient.listBackups(token)
+                    driveClient.pruneOldBackups(token, existing, GoogleDriveBackup.KEEP_BACKUPS)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Old backup pruning skipped", e)
+                }
+                localFile.delete()
+            },
+            onSuccess = {
+                val now = System.currentTimeMillis()
+                drivePrefs.edit()
+                    .putLong("last_backup_ms_$account", now)
+                    .putLong(KEY_LAST_BACKUP_ANY, now)
+                    .apply()
+                refreshDriveSectionUi()
+                val formatted = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(now))
+                showDriveMessage(
+                    getString(R.string.drive_backup_success_title),
+                    getString(R.string.drive_backup_success_message, formatted, account)
+                )
+            }
+        )
+    }
+
+    private fun findGoogleDriveBackups() {
+        val account = selectedDriveAccount() ?: run {
+            chooseDriveAccount { findGoogleDriveBackups() }
+            return
+        }
+
+        executeDriveTask(
+            account,
+            R.string.drive_restoring_title,
+            R.string.drive_progress_checking,
+            work = { token, _ -> driveClient.listBackups(token) },
+            onSuccess = { backups ->
+                if (backups.isEmpty()) {
+                    showDriveMessage(
+                        getString(R.string.drive_restore_none_title),
+                        getString(R.string.drive_restore_none_message)
+                    )
+                } else {
+                    val newest = backups[0]
+                    val dateStr = formatDriveDate(newest.modifiedTime)
+                    val mbStr = String.format(Locale.ROOT, "%.1f", newest.sizeBytes / 1048576.0)
+                    val msg = getString(R.string.drive_restore_confirm_message, dateStr, mbStr, account)
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.drive_restore_confirm_title)
+                        .setMessage(msg)
+                        .setPositiveButton(R.string.drive_restore_confirm_ok) { _, _ ->
+                            restoreGoogleDriveBackup(account, newest)
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .create()
+                        .show()
+                }
+            }
+        )
+    }
+
+    private fun restoreGoogleDriveBackup(account: String, item: GoogleDriveBackup.DriveBackupFile) {
+        executeDriveTask(
+            account,
+            R.string.drive_restoring_title,
+            R.string.drive_progress_downloading,
+            work = { token, _ -> driveClient.downloadBackup(token, item, File(cacheDir, "drive_restore")) },
+            onSuccess = { downloadedFile ->
+                try {
+                    val stream = FileInputStream(downloadedFile)
+                    importAlertTitle = getString(R.string.importCardHolder)
+                    importAlertMessage = getString(R.string.importCardHolderMessage)
+                    importDataFormat = DataFormat.CardHolder
+                    startImport(stream, Uri.parse("file://" + downloadedFile.absolutePath), DataFormat.CardHolder, null, true)
+                } catch (e: Exception) {
+                    showDriveMessage(getString(R.string.drive_error_title), e.message ?: e.javaClass.simpleName)
+                }
+            }
+        )
+    }
+
+    private fun formatDriveDate(iso: String): String {
+        if (iso.isNullOrBlank()) return ""
+        val patterns = arrayOf("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'")
+        for (p in patterns) {
+            try {
+                val sdf = SimpleDateFormat(p, Locale.US)
+                val d = sdf.parse(iso)
+                if (d != null) {
+                    return SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(d)
+                }
+            } catch (ignored: Exception) {
+            }
+        }
+        return iso
+    }
+
+    private fun dismissDriveDialog(dialog: androidx.appcompat.app.AlertDialog) {
+        try {
+            if (dialog.isShowing) dialog.dismiss()
+        } catch (ignored: Exception) {
+        }
+    }
+
+    private fun showDriveMessage(title: String, message: String) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setNeutralButton(R.string.ok, null)
+            .create()
+            .show()
     }
 }
