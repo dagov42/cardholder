@@ -319,6 +319,10 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             override fun onStackCardDetails(cardId: Int) {
                 openLoyaltyCardDetails(cardId)
             }
+
+            override fun onStackCardEdit(cardId: Int) {
+                openLoyaltyCardEdit(cardId)
+            }
         }
 
         mSettingsLauncher = registerForActivityResult(
@@ -1005,6 +1009,15 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                     putInt(LoyaltyCardViewActivity.BUNDLE_ID, cardId)
                     putIntegerArrayList(LoyaltyCardViewActivity.BUNDLE_CARDLIST, currentCardIdList())
                 })
+            }
+        )
+    }
+
+    private fun openLoyaltyCardEdit(cardId: Int) {
+        startActivity(
+            Intent(this, LoyaltyCardEditActivity::class.java).apply {
+                putExtra(LoyaltyCardEditActivity.BUNDLE_ID, cardId)
+                putExtra(LoyaltyCardEditActivity.BUNDLE_UPDATE, true)
             }
         )
     }

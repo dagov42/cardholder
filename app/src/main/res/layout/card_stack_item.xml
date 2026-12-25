@@ -21,7 +21,7 @@
             android:paddingStart="22dp"
             android:paddingEnd="22dp"
             android:paddingTop="58dp"
-            android:paddingBottom="20dp"
+            android:paddingBottom="24dp"
             android:scaleType="fitCenter" />
 
         <TextView
@@ -33,18 +33,18 @@
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
             android:paddingTop="58dp"
-            android:paddingBottom="22dp"
+            android:paddingBottom="24dp"
             android:textStyle="bold"
+            android:visibility="gone"
             app:autoSizeMaxTextSize="28sp"
             app:autoSizeMinTextSize="12sp"
             app:autoSizeStepGranularity="2sp"
-            app:autoSizeTextType="uniform"
-            android:visibility="gone" />
+            app:autoSizeTextType="uniform" />
 
         <LinearLayout
-            android:id="@+id/stackBarcodeStrip"
+            android:id="@+id/stackCodeStrip"
             android:layout_width="match_parent"
-            android:layout_height="72dp"
+            android:layout_height="64dp"
             android:layout_gravity="bottom"
             android:layout_marginStart="14dp"
             android:layout_marginEnd="14dp"
@@ -52,37 +52,39 @@
             android:background="@drawable/barcode_strip_bg"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="10dp"
-            android:paddingEnd="4dp">
-
-            <ImageView
-                android:id="@+id/stackBarcodeImage"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:contentDescription="@string/barcodeId"
-                android:paddingBottom="6dp"
-                android:paddingTop="6dp"
-                android:scaleType="fitCenter" />
+            android:paddingStart="12dp"
+            android:paddingEnd="2dp"
+            android:visibility="gone">
 
             <TextView
-                android:id="@+id/stackBarcodeText"
+                android:id="@+id/stackCodeText"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:ellipsize="middle"
+                android:ellipsize="end"
                 android:gravity="center"
-                android:maxLines="1"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:textColor="#FF222222"
-                android:textSize="16sp"
+                android:maxLines="2"
+                android:textColor="#FF181818"
                 android:textStyle="bold"
-                android:visibility="gone" />
+                app:autoSizeMaxTextSize="20sp"
+                app:autoSizeMinTextSize="11sp"
+                app:autoSizeStepGranularity="1sp"
+                app:autoSizeTextType="uniform" />
+
+            <ImageButton
+                android:id="@+id/stackEditButton"
+                android:layout_width="40dp"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:contentDescription="@string/edit"
+                android:padding="8dp"
+                android:src="@drawable/ic_edit"
+                app:tint="#FF444444" />
 
             <ImageButton
                 android:id="@+id/stackDetailsButton"
-                android:layout_width="44dp"
+                android:layout_width="40dp"
                 android:layout_height="match_parent"
                 android:background="@android:color/transparent"
                 android:contentDescription="@string/stack_card_details"

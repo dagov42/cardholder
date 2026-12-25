@@ -19,6 +19,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.OverScroller
 import android.widget.TextView
+import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.common.BitMatrix
@@ -32,8 +33,9 @@ import kotlin.math.roundToInt
 /**
  * Apple Wallet / stackd-inspired overlapping card stack.
  * Collapsed: cards fan down from the top, each covered card showing its header strip,
- * and the last card shown in full. Tapping a card lifts it to the top with a barcode strip
- * while the rest collapse into a tight pile at the bottom.
+ * and the last card shown in full. Tapping a card lifts it to the top with a white strip
+ * showing the code text (and edit/details actions) and a large scannable barcode panel
+ * below it, while the rest fan out underneath and run under the floating bottom bar.
  */
 class StackCardsView @JvmOverloads constructor(
     context: Context,
@@ -42,6 +44,7 @@ class StackCardsView @JvmOverloads constructor(
 
     interface Listener {
         fun onStackCardDetails(cardId: Int)
+        fun onStackCardEdit(cardId: Int)
     }
 
     var listener: Listener? = null
@@ -51,6 +54,8 @@ class StackCardsView @JvmOverloads constructor(
     private val boundSignatures = HashMap<Int, String>()
     private val iconCache = HashMap<Int, Bitmap?>()
     private val barcodeCache = LinkedHashMap<String, Bitmap>(16, 0.75f, true)
+    private val openBarcodePanel: View =
+        LayoutInflater.from(context).inflate(R.layout.stack_open_barcode_panel, this, false)
 
     private var selectedCardId: Int = -1
     private var openProgress: Float = 0f
@@ -69,13 +74,20 @@ class StackCardsView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val sideMarginPx = (12 * density).roundToInt()
     private val topOffsetPx = (8 * density).roundToInt()
-    private val bottomInsetPx = (118 * density).roundToInt()
+    private val bottomEndMarginPx = (24 * density).roundToInt()
     private val peekPx = (58 * density).roundToInt()
-    private val pileGapPx = (10 * density).roundToInt()
-    private val pilePeekPx = (38 * density).roundToInt()
+    private val barcodeGapPx = (12 * density).roundToInt()
+    private val pileTopGapPx = (14 * density).roundToInt()
     private val unitZ = (1 * density)
 
     private val openInterpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+
+    init {
+        openBarcodePanel.setOnClickListener { }
+        openBarcodePanel.isClickable = false
+        openBarcodePanel.visibility = View.GONE
+        addView(openBarcodePanel)
+    }
 
     fun setCards(newCards: List<LoyaltyCard>) {
         val oldIds = cards.mapTo(HashSet()) { it.id }
@@ -105,6 +117,12 @@ class StackCardsView @JvmOverloads constructor(
             bindCardView(view, card)
             addView(view)
         }
+        addView(openBarcodePanel)
+
+        if (selectedCardId != -1) {
+            val pos = cards.indexOfFirst { it.id == selectedCardId }
+            if (pos >= 0) ensureBarcodeForPosition(pos)
+        }
 
         requestLayout()
         post { layoutStack() }
@@ -125,19 +143,35 @@ class StackCardsView @JvmOverloads constructor(
             openDetailsById(cardId)
             true
         }
-        val detailsBtn = view.findViewById<ImageButton>(R.id.stackDetailsButton)
-        detailsBtn.setOnClickListener { openDetailsById(cardId) }
-        detailsBtn.isClickable = false
+        view.findViewById<ImageButton>(R.id.stackDetailsButton).setOnClickListener { openDetailsById(cardId) }
+        view.findViewById<ImageButton>(R.id.stackEditButton).setOnClickListener { openEditById(cardId) }
+        setCardActionsInteractive(view, false)
         return view
     }
+
+    private fun setCardActionsInteractive(view: View, interactive: Boolean) {
+        val editBtn = view.findViewById<ImageButton>(R.id.stackEditButton)
+        val detailsBtn = view.findViewById<ImageButton>(R.id.stackDetailsButton)
+        editBtn.isEnabled = interactive
+        editBtn.isClickable = interactive
+        detailsBtn.isEnabled = interactive
+        detailsBtn.isClickable = interactive
+    }
+
+    private fun codeValue(card: LoyaltyCard): String =
+        card.barcodeId?.takeIf { it.isNotEmpty() } ?: card.cardId.orEmpty()
+
+    private fun canRenderBarcode(card: LoyaltyCard): Boolean = codeValue(card).isNotEmpty()
 
     private fun bindCardView(view: View, card: LoyaltyCard) {
         val signature = "${card.store}|${card.cardId}|${card.headerColor}"
         val logoThumb = view.findViewById<ImageView>(R.id.stackLogoSmall)
         val logoLarge = view.findViewById<ImageView>(R.id.stackLogoLarge)
+        val logoText = view.findViewById<TextView>(R.id.stackLogoText)
         val bg = view.findViewById<FrameLayout>(R.id.stackBg)
         val storeText = view.findViewById<TextView>(R.id.stackStoreName)
         val tailText = view.findViewById<TextView>(R.id.stackCardTail)
+        val codeText = view.findViewById<TextView>(R.id.stackCodeText)
 
         val headerColor = Utils.getHeaderColor(context, card)
         val icon = if (boundSignatures[card.id] == signature && iconCache.containsKey(card.id)) iconCache[card.id] else card.getImageThumbnail(context).also {
@@ -151,13 +185,13 @@ class StackCardsView @JvmOverloads constructor(
         storeText.setTextColor(fgColor)
         storeText.alpha = 0.96f
 
-        val codeVal = card.barcodeId?.takeIf { it.isNotEmpty() } ?: card.cardId.orEmpty()
+        val codeVal = codeValue(card)
         tailText.text = if (codeVal.length >= 4) "••• " + codeVal.takeLast(4) else ""
         tailText.setTextColor(fgColor)
         tailText.alpha = 0.8f
+        codeText.text = codeVal
 
         logoLarge.setImageBitmap(icon)
-        val logoText = view.findViewById<TextView>(R.id.stackLogoText)
         logoText.setTextColor(fgColor)
         if (icon == null) {
             logoLarge.visibility = View.GONE
@@ -181,8 +215,6 @@ class StackCardsView @JvmOverloads constructor(
         closeCard()
         return true
     }
-
-    fun isCardOpen(): Boolean = selectedCardId != -1 || openProgress > 0f
 
     private fun onCardTapped(cardId: Int) {
         if (isDragging) return
@@ -208,8 +240,12 @@ class StackCardsView @JvmOverloads constructor(
     }
 
     private fun openDetailsById(cardId: Int) {
-        if (openProgress < 0.9f && selectedCardId == cardId) return
         listener?.onStackCardDetails(cardId)
+    }
+
+    private fun openEditById(cardId: Int) {
+        if (openProgress < 0.9f) return
+        listener?.onStackCardEdit(cardId)
     }
 
     private fun animateProgressTo(target: Float, onEnd: (() -> Unit)? = null) {
@@ -224,7 +260,7 @@ class StackCardsView @JvmOverloads constructor(
             }
             addListener(object : android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: android.animation.Animator) {
-                    if (target == 0f && !isCardCloseSuperseded(animation)) {
+                    if (target == 0f && openProgress < 0.001f) {
                         openProgress = 0f
                         selectedCardId = -1
                     }
@@ -235,54 +271,71 @@ class StackCardsView @JvmOverloads constructor(
         }
     }
 
-    private fun isCardCloseSuperseded(animation: android.animation.Animator): Boolean = openProgress > 0.001f
-
     private fun ensureBarcodeForPosition(pos: Int) {
         if (pos !in cards.indices) return
         val card = cards[pos]
-        val type = card.barcodeType
-        val code = card.barcodeId?.takeIf { it.isNotEmpty() } ?: card.cardId.orEmpty()
-        val view = viewsByCardId[card.id]
-        val barcodeImage = view?.findViewById<ImageView>(R.id.stackBarcodeImage)
-        if (type == null || !type.isSupported || code.isEmpty()) {
-            val fallback = view?.findViewById<TextView>(R.id.stackBarcodeText)
-            if (code.isNotEmpty() && fallback != null && barcodeImage != null) {
-                barcodeImage.visibility = View.GONE
-                fallback.text = code
-                fallback.visibility = View.VISIBLE
-            }
+        val code = codeValue(card)
+        val bigImage = openBarcodePanel.findViewById<ImageView>(R.id.openBigBarcode)
+        val fallbackText = openBarcodePanel.findViewById<TextView>(R.id.openBigBarcodeText)
+        if (code.isEmpty()) {
+            bigImage.tag = null
+            bigImage.setImageDrawable(null)
+            fallbackText.visibility = View.GONE
             return
         }
 
+        val type = card.barcodeType
+        val primaryFormat = if (type != null && type.isSupported) type.format() else BarcodeFormat.CODE_128
         val encoding = card.barcodeEncoding ?: StandardCharsets.ISO_8859_1
-        val cacheKey = "${card.id}:${type.name()}:${code}:${encoding.name()}"
+        val cacheKey = "${card.id}:${primaryFormat.name}:${code}:${encoding.name()}"
+        bigImage.tag = cacheKey
 
-        val fallbackText = view?.findViewById<TextView>(R.id.stackBarcodeText)
-        val showFallback = {
-            barcodeImage?.visibility = View.GONE
-            fallbackText?.text = code
-            fallbackText?.visibility = View.VISIBLE
+        val showTextFallback = {
+            bigImage.setImageDrawable(null)
+            fallbackText.text = code
+            fallbackText.visibility = View.VISIBLE
         }
+
         val cached = synchronized(barcodeCache) { barcodeCache[cacheKey] }
         if (cached != null) {
-            fallbackText?.visibility = View.GONE
-            barcodeImage?.visibility = View.VISIBLE
-            barcodeImage?.setImageBitmap(cached)
+            fallbackText.visibility = View.GONE
+            bigImage.visibility = View.VISIBLE
+            bigImage.setImageBitmap(cached)
             return
         }
 
-        barcodeImage?.tag = cacheKey
-        showFallback()
+        bigImage.visibility = View.VISIBLE
+        showTextFallback()
         Thread {
-            val bitmap = try {
-                val hints = HashMap<EncodeHintType, Any>()
-                if (encoding.name() != StandardCharsets.ISO_8859_1.name()) {
-                    hints[EncodeHintType.CHARACTER_SET] = encoding
+            val hints = HashMap<EncodeHintType, Any>()
+            if (encoding.name() != StandardCharsets.ISO_8859_1.name()) {
+                hints[EncodeHintType.CHARACTER_SET] = encoding
+            }
+            val isSquare = primaryFormat == BarcodeFormat.QR_CODE ||
+                primaryFormat == BarcodeFormat.AZTEC ||
+                primaryFormat == BarcodeFormat.DATA_MATRIX ||
+                primaryFormat == BarcodeFormat.MAXICODE
+            val bw = if (isSquare) 800 else 1600
+            val bh = if (isSquare) 800 else 520
+
+            val matrix = try {
+                MultiFormatWriter().encode(code, primaryFormat, bw, bh, hints)
+            } catch (e: Exception) {
+                if (primaryFormat != BarcodeFormat.CODE_128) {
+                    Log.i("StackCardsView", "Fallback to CODE_128 for barcode preview: ${e.message}")
+                    try {
+                        MultiFormatWriter().encode(code, BarcodeFormat.CODE_128, 1600, 520, hints)
+                    } catch (e2: Exception) {
+                        Log.w("StackCardsView", "Failed to render fallback barcode", e2)
+                        null
+                    }
+                } else {
+                    Log.w("StackCardsView", "Failed to render CODE_128 barcode", e)
+                    null
                 }
-                val square = type.isSquare
-                val bw = if (square) 480 else 1100
-                val bh = if (square) 480 else 240
-                val matrix: BitMatrix = MultiFormatWriter().encode(code, type.format(), bw, bh, hints)
+            }
+
+            val bitmap = if (matrix != null) {
                 val mw = matrix.width
                 val mh = matrix.height
                 val pixels = IntArray(mw * mh)
@@ -293,10 +346,10 @@ class StackCardsView @JvmOverloads constructor(
                     }
                 }
                 Bitmap.createBitmap(pixels, mw, mh, Bitmap.Config.ARGB_8888)
-            } catch (e: Exception) {
-                Log.w("StackCardsView", "Failed to render barcode preview", e)
+            } else {
                 null
             }
+
             if (bitmap != null) {
                 synchronized(barcodeCache) {
                     barcodeCache[cacheKey] = bitmap
@@ -305,25 +358,37 @@ class StackCardsView @JvmOverloads constructor(
                         barcodeCache.remove(eldest)
                     }
                 }
-                post {
-                    val target = view?.findViewById<ImageView>(R.id.stackBarcodeImage)
-                    if (target?.tag == cacheKey) {
-                        if (bitmap != null) {
-                            view.findViewById<TextView>(R.id.stackBarcodeText)?.visibility = View.GONE
-                            target.visibility = View.VISIBLE
-                            target.setImageBitmap(bitmap)
-                        } else {
-                            target.visibility = View.GONE
-                            view.findViewById<TextView>(R.id.stackBarcodeText)?.let { tv ->
-                                tv.text = code
-                                tv.visibility = View.VISIBLE
-                            }
-                        }
+            }
+            post {
+                if (bigImage.tag == cacheKey) {
+                    if (bitmap != null) {
+                        fallbackText.visibility = View.GONE
+                        bigImage.visibility = View.VISIBLE
+                        bigImage.setImageBitmap(bitmap)
+                    } else {
+                        showTextFallback()
                     }
                 }
             }
         }.apply { isDaemon = true; start() }
     }
+
+    private fun selectedCardOrNull(): LoyaltyCard? {
+        val pos = cards.indexOfFirst { it.id == selectedCardId }
+        return if (pos >= 0) cards[pos] else null
+    }
+
+    private fun hasBarcodePanel(card: LoyaltyCard?): Boolean = card != null && canRenderBarcode(card)
+
+    private fun computePanelHeight(cardW: Int, panelShown: Boolean, square: Boolean): Int {
+        if (!panelShown) return 0
+        val availableBelow = (height - (topOffsetPx + (cardW * (53.98f / 85.6f)).roundToInt() + 2 * barcodeGapPx)).coerceAtLeast(0)
+        val desired = if (square) min(cardW * 0.92f, dp(340)) else min(cardW * 0.40f, dp(200))
+        val maxAllowed = (availableBelow * 0.56f).coerceAtLeast(dp(80))
+        return min(desired, maxAllowed).roundToInt()
+    }
+
+    private fun dp(value: Int): Float = value * density
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
@@ -332,8 +397,13 @@ class StackCardsView @JvmOverloads constructor(
         val cardH = (cardW * (53.98f / 85.6f)).roundToInt()
         val ws = MeasureSpec.makeMeasureSpec(cardW, MeasureSpec.EXACTLY)
         val hs = MeasureSpec.makeMeasureSpec(cardH, MeasureSpec.EXACTLY)
-        for (i in 0 until childCount) {
-            getChildAt(i).measure(ws, hs)
+        for (i in 0 until cards.size) {
+            if (i < childCount) getChildAt(i).measure(ws, hs)
+        }
+        if (openBarcodePanel.parent === this) {
+            val sel = selectedCardOrNull()
+            val panelH = computePanelHeight(cardW, hasBarcodePanel(sel), sel?.barcodeType?.isSquare == true)
+            openBarcodePanel.measure(ws, MeasureSpec.makeMeasureSpec(panelH, MeasureSpec.EXACTLY))
         }
         setMeasuredDimension(w, h)
     }
@@ -350,29 +420,41 @@ class StackCardsView @JvmOverloads constructor(
     private fun collapsedY(i: Int): Float = topOffsetPx + i * peekPx - scrollPx
 
     private fun layoutStack() {
-        val count = childCount
-        if (count == 0 || width == 0 || height == 0) return
+        val count = cards.size
+        if (count == 0 || width == 0 || height == 0) {
+            openBarcodePanel.visibility = View.GONE
+            return
+        }
         val cardW = width - 2 * sideMarginPx
         val cardH = (cardW * (53.98f / 85.6f)).roundToInt()
-        val viewH = (height - bottomInsetPx).coerceAtLeast(cardH + topOffsetPx)
+        val viewBottom = height - bottomEndMarginPx
 
         val totalBottom = topOffsetPx + (count - 1) * peekPx + cardH
-        maxScrollPx = max(0f, (totalBottom - viewH).toFloat())
+        maxScrollPx = max(0f, (totalBottom - viewBottom).toFloat())
         if (!isDragging && scroller.isFinished) {
             scrollPx = scrollPx.coerceIn(0f, maxScrollPx)
         }
 
         val selPos = cards.indexOfFirst { it.id == selectedCardId }
         val p = if (selPos >= 0) openProgress else 0f
+        val selCard = if (selPos >= 0) cards[selPos] else null
+        val showPanel = hasBarcodePanel(selCard)
+        val panelH = computePanelHeight(cardW, showPanel, selCard?.barcodeType?.isSquare == true)
 
         val others = ArrayList<Int>(max(0, count - 1))
         if (selPos >= 0) {
             for (i in 0 until count) if (i != selPos) others.add(i)
         }
-        val pileShown = min(others.size, 6)
-        val pileTop = viewH - pilePeekPx - max(0, pileShown - 1) * pileGapPx
+        val openPileTop = (topOffsetPx + cardH + (if (showPanel) barcodeGapPx + panelH else 0) + pileTopGapPx).toFloat()
+        val pileSpan = (viewBottom - openPileTop).coerceAtLeast(dp(60))
+        val openPileStep = if (others.size > 1) {
+            (pileSpan / others.size).coerceIn(dp(10), dp(36))
+        } else {
+            dp(20)
+        }
 
         for (i in 0 until count) {
+            if (i >= childCount) break
             val child = getChildAt(i)
             val yCollapsed = collapsedY(i)
             val y: Float
@@ -382,45 +464,51 @@ class StackCardsView @JvmOverloads constructor(
                 z = i * unitZ
             } else if (i == selPos) {
                 y = lerp(yCollapsed, topOffsetPx.toFloat(), p)
-                z = (count + 5) * unitZ
+                z = (count + 10) * unitZ
             } else {
                 val j = others.indexOf(i)
-                val slot = max(0, j - (others.size - pileShown))
-                val pileY = pileTop + slot * pileGapPx
-                y = lerp(yCollapsed, pileY.toFloat(), p)
+                val pileY = openPileTop + j * openPileStep
+                y = lerp(yCollapsed, pileY, p)
                 z = i * unitZ
             }
 
             child.translationZ = z
             child.layout(sideMarginPx, y.roundToInt(), sideMarginPx + cardW, y.roundToInt() + cardH)
 
-            val strip = child.findViewById<View>(R.id.stackBarcodeStrip)
+            val strip = child.findViewById<View>(R.id.stackCodeStrip)
             val isOpenTarget = i == selPos && p > 0.02f
             strip.visibility = if (isOpenTarget) View.VISIBLE else View.GONE
             strip.alpha = p
-            val detailsBtn = child.findViewById<ImageButton>(R.id.stackDetailsButton)
-            val interactive = i == selPos && p > 0.92f
-            detailsBtn.isEnabled = interactive
-            detailsBtn.isClickable = interactive
-            detailsBtn.alpha = if (interactive) 1f else 0f
+            setCardActionsInteractive(child, i == selPos && p > 0.92f)
 
-            val logoLarge = child.findViewById<ImageView>(R.id.stackLogoLarge)
-            logoLarge.translationY = if (i == selPos) -p * (40 * density) else 0f
+            val lift = if (i == selPos) -p * (40 * density) else 0f
+            child.findViewById<ImageView>(R.id.stackLogoLarge).translationY = lift
+            child.findViewById<TextView>(R.id.stackLogoText).translationY = lift
+        }
+
+        // Shared large barcode panel below open card, drawn above all cards.
+        if (selPos >= 0 && showPanel && p > 0.02f) {
+            openBarcodePanel.visibility = View.VISIBLE
+            openBarcodePanel.alpha = p
+            openBarcodePanel.isClickable = p > 0.5f
+            val panelTop = lerp(
+                collapsedY(selPos) + cardH + barcodeGapPx,
+                (topOffsetPx + cardH + barcodeGapPx).toFloat(),
+                p
+            ).roundToInt()
+            openBarcodePanel.measure(
+                MeasureSpec.makeMeasureSpec(cardW, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(panelH, MeasureSpec.EXACTLY)
+            )
+            openBarcodePanel.translationZ = (count + 12) * unitZ
+            openBarcodePanel.layout(sideMarginPx, panelTop, sideMarginPx + cardW, panelTop + panelH)
+        } else {
+            openBarcodePanel.visibility = View.GONE
         }
     }
 
     private fun lerp(start: Float, stop: Float, fraction: Float): Float =
         start + (stop - start) * fraction
-
-    override fun dispatchDraw(canvas: android.graphics.Canvas) {
-        val clipBottom = height - bottomInsetPx
-        canvas.save()
-        if (clipBottom > 0) {
-            canvas.clipRect(0, 0, width, clipBottom)
-        }
-        super.dispatchDraw(canvas)
-        canvas.restore()
-    }
 
     override fun computeScroll() {
         if (scroller.computeScrollOffset()) {
