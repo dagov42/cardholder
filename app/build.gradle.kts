@@ -38,8 +38,8 @@ android {
         applicationId = "com.cardholder.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 108
-        versionName = "1.0.8"
+        versionCode = 109
+        versionName = "1.0.9"
 
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = true

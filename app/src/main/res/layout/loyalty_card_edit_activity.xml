@@ -103,35 +103,26 @@
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="@string/storeName">
+                        android:hint="@string/store_name_input_search_hint">
 
                         <AutoCompleteTextView
                             android:id="@+id/storeNameEdit"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:minHeight="50dp"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:paddingLeft="16dp"
+                            android:paddingRight="16dp"
+                            android:textSize="16sp"
                             android:completionThreshold="1"
+                            android:dropDownVerticalOffset="0dp"
                             android:singleLine="true"
                             android:inputType="textCapWords" />
 
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="@dimen/inputPadding"
-                    android:paddingTop="@dimen/inputPadding">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/chooseCompanyButton"
-                        style="@style/Widget.CardHolder.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/choose_company_button"
-                        app:icon="@drawable/ic_storefront_24"
-                        app:iconSize="20dp" />
-                </LinearLayout>
 
                 <!-- Store category dropdown -->
                 <LinearLayout

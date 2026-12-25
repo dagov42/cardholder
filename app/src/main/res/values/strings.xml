@@ -11,6 +11,7 @@
     <string name="noGiftCardsGroup">Create some cards, and then assign them to the group here</string>
     <string name="noMatchingGiftCards">No results. Try changing your search.</string>
     <string name="storeName">Name</string>
+    <string name="store_name_input_search_hint">Start typing a store name...</string>
     <string name="note">Note</string>
     <string name="cardId">Card ID</string>
     <string name="barcodeType">Barcode type</string>

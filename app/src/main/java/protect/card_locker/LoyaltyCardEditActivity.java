@@ -357,7 +357,6 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         storeFieldEdit.setAdapter(storeSuggestionAdapter);
         storeFieldEdit.setThreshold(1);
         storeFieldEdit.setDropDownHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
-        storeFieldEdit.setDropDownAnchor(binding.storeNameField.getId());
         storeFieldEdit.setOnItemClickListener((parent, view, position, id) -> {
             StocardCompany company = storeSuggestionAdapter.getItem(position);
             if (company == null) {
@@ -750,9 +749,6 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                 applyCompanySelection(result.getData());
             }
-        });
-        binding.chooseCompanyButton.setOnClickListener(v -> {
-            mCompanyPickerLauncher.launch(new Intent(LoyaltyCardEditActivity.this, CompanyPickerActivity.class));
         });
 
         mCropperLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {

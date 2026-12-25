@@ -5,6 +5,7 @@
     <string name="noGiftCards">Нажмите «+» внизу, чтобы добавить карту, или импортируйте карты через меню слева (три полоски)</string>
     <string name="noMatchingGiftCards">Ничего не найдено. Попробуйте изменить поисковый запрос.</string>
     <string name="storeName">Название</string>
+    <string name="store_name_input_search_hint">Начните вводить название...</string>
     <string name="note">Примечание</string>
     <string name="cardId">Номер карты</string>
     <string name="barcodeType">Тип штрих-кода</string>

@@ -97,19 +97,16 @@ public class CompanyPickerActivityTest {
     }
 
     @Test
-    public void editCardScreenOpensCompanyPicker() throws Exception {
+    public void editCardScreenHasSearchHintWithoutSeparateCatalogButton() throws Exception {
         previousLocale = Locale.getDefault();
         try (ActivityController<LoyaltyCardEditActivity> controller =
                      Robolectric.buildActivity(LoyaltyCardEditActivity.class).create().start().resume().visible()) {
             LoyaltyCardEditActivity activity = controller.get();
-            android.view.View button = activity.findViewById(R.id.chooseCompanyButton);
-            assertNotNull(button);
-            assertTrue("Button must be laid out with non-zero size", button.getWidth() > 0 && button.getHeight() > 0);
-            assertTrue(button.performClick());
-
-            Intent next = shadowOf(activity).getNextStartedActivity();
-            assertNotNull(next);
-            assertEquals(CompanyPickerActivity.class.getName(), next.getComponent().getClassName());
+            assertEquals(0, activity.getResources().getIdentifier("chooseCompanyButton", "id", activity.getPackageName()));
+            assertNotNull(activity.findViewById(R.id.storeNameEdit));
+            com.google.android.material.textfield.TextInputLayout layout =
+                    activity.findViewById(R.id.storeNameField);
+            assertEquals(activity.getString(R.string.store_name_input_search_hint), layout.getHint().toString());
         }
     }
 
