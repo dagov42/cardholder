@@ -31,7 +31,7 @@ import protect.card_locker.importexport.CardHolderFileFormat;
 
 /**
  * Google Drive REST API v3 client for CardHolder automatic backups in the hidden appDataFolder space.
- * Uses plain HTTPS with an OAuth2 Bearer token obtained from the Android system AccountManager.
+ * Uses plain HTTPS with an OAuth2 Bearer token obtained via Google Play services GoogleAuthUtil.
  */
 public final class GoogleDriveBackup {
     public static final String OAUTH_SCOPE = "https://www.googleapis.com/auth/drive.appdata";

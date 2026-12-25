@@ -38,8 +38,8 @@ android {
         applicationId = "com.cardholder.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 105
-        versionName = "1.0.5"
+        versionCode = 106
+        versionName = "1.0.6"
 
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = true
@@ -188,6 +188,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.ui.test.junit4)
 
     // Third-party
+    implementation(libs.com.google.android.gms.play.services.auth.base)
     implementation(libs.com.journeyapps.zxing.android.embedded)
     implementation(libs.com.github.yalantis.ucrop)
     implementation(libs.com.google.zxing.core)

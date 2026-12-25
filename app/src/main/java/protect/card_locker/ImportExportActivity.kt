@@ -2,8 +2,6 @@ package protect.card_locker
 
 import android.accounts.Account
 import android.accounts.AccountManager
-import android.accounts.AccountManagerCallback
-import android.accounts.OperationCanceledException
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -26,6 +24,7 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.Toolbar
+import com.google.android.gms.auth.UserRecoverableAuthException
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout
 import protect.card_locker.async.TaskHandler
@@ -509,52 +508,44 @@ class ImportExportActivity : CatimaAppCompatActivity() {
         onToken: (String) -> Unit,
         onError: (String) -> Unit
     ) {
-        val am = AccountManager.get(this)
-        val account = Account(accountName, GoogleDriveAuthHelper.GOOGLE_ACCOUNT_TYPE)
         val mainHandler = Handler(Looper.getMainLooper())
-        try {
-            am.getAuthToken(
-                account,
-                GoogleDriveBackup.AUTH_TOKEN_TYPE,
-                null,
-                this,
-                AccountManagerCallback<Bundle> { future ->
-                    try {
-                        val bundle = future.result
-                        val token = bundle.getString(AccountManager.KEY_AUTHTOKEN)
-                        if (!token.isNullOrEmpty()) {
-                            onToken(token)
-                            return@AccountManagerCallback
-                        }
-                        val consentIntent: Intent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            bundle.getParcelable(AccountManager.KEY_INTENT, Intent::class.java)
-                        } else {
-                            @Suppress("DEPRECATION")
-                            bundle.getParcelable(AccountManager.KEY_INTENT)
-                        }
-                        if (consentIntent != null && allowConsent) {
-                            driveConsentContinuation = { granted ->
-                                if (granted) {
-                                    withDriveToken(accountName, false, onToken, onError)
-                                } else {
-                                    onError(getString(R.string.drive_access_denied))
-                                }
-                            }
-                            driveConsentLauncher.launch(consentIntent)
-                        } else {
-                            onError(getString(R.string.drive_access_denied))
-                        }
-                    } catch (e: OperationCanceledException) {
-                        onError(getString(R.string.drive_access_denied))
-                    } catch (e: Exception) {
-                        onError(getString(R.string.drive_token_error, e.message ?: e.javaClass.simpleName))
+        Thread {
+            try {
+                val token = GoogleDriveAuthHelper.fetchTokenBlocking(applicationContext, accountName)
+                mainHandler.post {
+                    if (!token.isNullOrEmpty()) {
+                        onToken(token)
+                    } else {
+                        onError(getString(R.string.drive_token_error, "empty token"))
                     }
-                },
-                mainHandler
-            )
-        } catch (e: Exception) {
-            onError(getString(R.string.drive_token_error, e.message ?: e.javaClass.simpleName))
-        }
+                }
+            } catch (e: UserRecoverableAuthException) {
+                mainHandler.post {
+                    val consentIntent = e.intent
+                    if (consentIntent != null && allowConsent && !isFinishing && !isDestroyed) {
+                        driveConsentContinuation = { granted ->
+                            if (granted) {
+                                withDriveToken(accountName, false, onToken, onError)
+                            } else {
+                                onError(getString(R.string.drive_access_denied))
+                            }
+                        }
+                        try {
+                            driveConsentLauncher.launch(consentIntent)
+                        } catch (ex: Exception) {
+                            driveConsentContinuation = null
+                            onError(getString(R.string.drive_token_error, ex.message ?: ex.javaClass.simpleName))
+                        }
+                    } else {
+                        onError(getString(R.string.drive_access_denied))
+                    }
+                }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    onError(getString(R.string.drive_token_error, e.message ?: e.javaClass.simpleName))
+                }
+            }
+        }.apply { isDaemon = true; start() }
     }
 
     private fun <T> executeDriveTask(

@@ -6,6 +6,7 @@ kotlin = "2.4.20"
 # Third-party
 acra = "5.13.1"
 haze = "2.0.1"
+playServicesAuthBase = "18.3.4"
 
 # Testing
 androidXTest = "1.7.0"
@@ -25,6 +26,7 @@ androidx-palette-palette = { group = "androidx.palette", name = "palette", versi
 androidx-preference-preference = { group = "androidx.preference", name = "preference", version = "1.2.1" }
 com-google-android-material-material = { group = "com.google.android.material", name = "material", version = "1.14.0" }
 com-android-tools-desugar_jdk_libs = { group = "com.android.tools", name = "desugar_jdk_libs", version = "2.1.5" }
+com-google-android-gms-play-services-auth-base = { group = "com.google.android.gms", name = "play-services-auth-base", version.ref = "playServicesAuthBase" }
 
 # Compose
 androidx-activity-activity = { group = "androidx.activity", name = "activity", version = "1.13.0" }

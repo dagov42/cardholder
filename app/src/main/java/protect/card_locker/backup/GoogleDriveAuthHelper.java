@@ -4,14 +4,21 @@ import android.accounts.Account;
 import android.accounts.AccountManager;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.provider.Settings;
 
+import com.google.android.gms.auth.GoogleAuthException;
+import com.google.android.gms.auth.GoogleAuthUtil;
+import com.google.android.gms.auth.UserRecoverableAuthException;
+
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Helpers around Android's built-in AccountManager to find and select a Google account
- * without requesting the GET_ACCOUNTS runtime permission (system account chooser is used instead).
+ * Helpers for selecting a Google account and obtaining OAuth2 tokens via Google Play services
+ * (GoogleAuthUtil, the same mechanism WhatsApp uses) instead of raw AccountManager.getAuthToken,
+ * which fails with UnregisteredOnApiConsole for apps without a console-registered OAuth client.
  */
 public final class GoogleDriveAuthHelper {
     public static final String GOOGLE_ACCOUNT_TYPE = "com.google";
@@ -49,10 +56,21 @@ public final class GoogleDriveAuthHelper {
         return intent;
     }
 
+    public static String fetchTokenBlocking(Context context, String accountName)
+            throws IOException, UserRecoverableAuthException, GoogleAuthException {
+        Account account = new Account(accountName, GOOGLE_ACCOUNT_TYPE);
+        Bundle extras = new Bundle();
+        extras.putBoolean(GoogleAuthUtil.KEY_SUPPRESS_PROGRESS_SCREEN, true);
+        return GoogleAuthUtil.getToken(
+                context.getApplicationContext(), account, GoogleDriveBackup.AUTH_TOKEN_TYPE, extras);
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
     public static void invalidateToken(Context context, String token) {
         try {
-            AccountManager.get(context).invalidateAuthToken(GOOGLE_ACCOUNT_TYPE, token);
+            GoogleAuthUtil.invalidateToken(context.getApplicationContext(), token);
         } catch (Exception ignored) {
+            // GMS handles MANAGE_ACCOUNTS internally; if unavailable the next getToken fetches fresh state.
         }
     }
 }
