@@ -105,10 +105,11 @@
                         android:layout_height="wrap_content"
                         android:hint="@string/storeName">
 
-                        <com.google.android.material.textfield.TextInputEditText
+                        <AutoCompleteTextView
                             android:id="@+id/storeNameEdit"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:completionThreshold="1"
                             android:singleLine="true"
                             android:inputType="textCapWords" />
 

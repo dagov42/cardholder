@@ -92,6 +92,8 @@ import java.util.concurrent.Callable;
 
 import protect.card_locker.async.TaskHandler;
 import protect.card_locker.company.CompanyPickerActivity;
+import protect.card_locker.company.CompanySuggestionAdapter;
+import protect.card_locker.company.StocardCompany;
 import protect.card_locker.company.StocardCompanyCatalog;
 import protect.card_locker.company.StocardBarcodeMapper;
 import protect.card_locker.company.StoreCategory;
@@ -128,7 +130,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
     ImageView thumbnail;
     ImageView thumbnailEditIcon;
-    EditText storeFieldEdit;
+    AutoCompleteTextView storeFieldEdit;
     EditText noteFieldEdit;
     ChipGroup groupsChips;
     AutoCompleteTextView validFromField;
@@ -159,6 +161,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
     boolean onResuming = false;
     boolean initialSnapshotCaptured = false;
     String initStore, initNote, initCardId, initBarcodeId, initBarcodeTypeName, initEncodingName, initCategoryLabel;
+    CompanySuggestionAdapter storeSuggestionAdapter;
     Integer initHeaderColor;
     boolean initHasFront, initHasBack, initHasIcon;
     boolean onRestoring = false;
@@ -350,6 +353,27 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         thumbnail = binding.thumbnail;
         thumbnailEditIcon = binding.thumbnailEditIcon;
         storeFieldEdit = binding.storeNameEdit;
+        storeSuggestionAdapter = new CompanySuggestionAdapter(this);
+        storeFieldEdit.setAdapter(storeSuggestionAdapter);
+        storeFieldEdit.setThreshold(1);
+        storeFieldEdit.setDropDownHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
+        storeFieldEdit.setDropDownAnchor(binding.storeNameField.getId());
+        storeFieldEdit.setOnItemClickListener((parent, view, position, id) -> {
+            StocardCompany company = storeSuggestionAdapter.getItem(position);
+            if (company == null) {
+                return;
+            }
+            storeSuggestionAdapter.setSuppressFilter(true);
+            storeFieldEdit.dismissDropDown();
+            applyCompanySelection(CompanySuggestionAdapter.toSelectionIntent(company));
+            storeFieldEdit.post(() -> {
+                storeFieldEdit.dismissDropDown();
+                storeSuggestionAdapter.setSuppressFilter(false);
+                if (cardIdFieldView != null) {
+                    cardIdFieldView.requestFocus();
+                }
+            });
+        });
         noteFieldEdit = binding.noteEdit;
         groupsChips = binding.groupChips;
         validFromField = binding.validFromField;
@@ -376,6 +400,18 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 String storeName = s.toString().trim();
+                String explicitName = viewModel.getExplicitCompanyName();
+                if (explicitName != null && !storeName.equals(explicitName)) {
+                    // User edited the store name manually after choosing a suggestion: custom store, not catalog entry.
+                    viewModel.setExplicitCompanyId(null);
+                    viewModel.setExplicitCompanyName(null);
+                    viewModel.setCompanyMinLength(-1);
+                    viewModel.setCompanyMaxLength(-1);
+                    viewModel.setCompanyNumericOnly(false);
+                    viewModel.getLoyaltyCard().setImageThumbnail(null, null);
+                    setLoyaltyCardHeaderColor(LetterBitmap.Companion.getDefaultColor(LoyaltyCardEditActivity.this, storeName.isEmpty() ? "store" : storeName));
+                    updateCompanyRuleUi();
+                }
                 setLoyaltyCardStore(storeName);
                 generateIcon(storeName);
                 if (!onResuming && !viewModel.getCategoryManuallyChosen()) {
@@ -852,7 +888,12 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
         boolean hadChanges = viewModel.getHasChanged();
 
+        storeSuggestionAdapter.setSuppressFilter(true);
         storeFieldEdit.setText(viewModel.getLoyaltyCard().store);
+        storeFieldEdit.post(() -> {
+            storeFieldEdit.dismissDropDown();
+            storeSuggestionAdapter.setSuppressFilter(false);
+        });
         noteFieldEdit.setText(viewModel.getLoyaltyCard().note);
         formatDateField(this, validFromField, viewModel.getLoyaltyCard().validFrom);
         formatDateField(this, expiryField, viewModel.getLoyaltyCard().expiry);
@@ -1850,6 +1891,8 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         if (companyName == null || companyName.trim().isEmpty()) {
             return;
         }
+        viewModel.setExplicitCompanyId(data.getStringExtra(CompanyPickerActivity.EXTRA_COMPANY_ID));
+        viewModel.setExplicitCompanyName(companyName.trim());
         CatimaBarcode barcode = StocardBarcodeMapper.fromStocardName(data.getStringExtra(CompanyPickerActivity.EXTRA_BARCODE_FORMAT));
         String contentType = data.getStringExtra(CompanyPickerActivity.EXTRA_CONTENT_TYPE);
         String keyboardType = data.getStringExtra(CompanyPickerActivity.EXTRA_KEYBOARD_TYPE);
@@ -1887,6 +1930,10 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         viewModel.setCompanyNumericOnly(numeric);
         updateCompanyRuleUi();
         viewModel.setHasChanged(true);
+        storeFieldEdit.post(() -> {
+            storeFieldEdit.dismissDropDown();
+            storeSuggestionAdapter.setSuppressFilter(false);
+        });
     }
 
     private Bitmap loadCompanyLogo(String logoFile) {

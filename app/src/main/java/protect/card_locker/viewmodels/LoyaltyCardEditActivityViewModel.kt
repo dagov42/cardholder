@@ -30,6 +30,8 @@ class LoyaltyCardEditActivityViewModel : ViewModel() {
     var categoryInitialized: Boolean = false
     var companyMaxLength: Int = -1
     var companyNumericOnly: Boolean = false
+    var explicitCompanyId: String? = null
+    var explicitCompanyName: String? = null
 
     var loyaltyCard: LoyaltyCard = LoyaltyCard()
 }
